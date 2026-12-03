@@ -39,6 +39,15 @@
 .st-results { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
 .st-result { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); padding: var(--s3); border: 2px solid var(--border); }
 .st-result p { margin: 0; overflow-wrap: anywhere; }
+.st-disc.st-card { display: block; }
+.st-disc > summary { min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s3); row-gap: 0; cursor: pointer; padding-right: var(--s6); position: relative; }
+.st-disc > summary::after { content: "+"; position: absolute; right: 0; top: 50%; translate: 0 -50%; font: 700 var(--step-1) var(--font-mono); color: var(--accent); }
+.st-disc[open] > summary::after { content: "2"; }
+.st-disc > summary::-webkit-details-marker { display: none; }
+.st-disc__t { font: 600 var(--step-1) var(--font-head); }
+.st-disc__v { color: var(--fg-muted); font-size: var(--step--1); }
+.st-disc[open] > summary { margin-bottom: var(--s3); }
+.st-disc > :not(summary) + :not(summary) { margin-top: var(--s3); }
 .st-help { border-top: 2px solid var(--border); padding-top: var(--s3); }
 .st-help summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .st-days, .st-times, .st-radios { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; }

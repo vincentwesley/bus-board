@@ -15,6 +15,9 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<s
   return e;
 }
 
+/** Disclosure row: 48px tap target, title plus a short hint of the current value. */
+export const sum = (title: string, value: string) => h("summary", {}, h("span", { class: "st-disc__t" }, title), h("span", { class: "st-disc__v" }, value));
+
 export const debounce = <A extends unknown[]>(fn: (...a: A) => void, ms: number) => {
   let t = 0;
   return (...a: A) => {

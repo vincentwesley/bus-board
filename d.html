@@ -13,22 +13,26 @@
   <script src="/theme-init.js"></script>
 </head>
 <body class="kiosk">
-  <h1 class="sr-only">Bus Board display</h1>
-  <main id="stage" class="kiosk__stage"></main>
-  <section id="sleep" class="kiosk__sleep" hidden>
-    <p id="sleep-clock" class="kiosk__clock"></p>
-    <p id="sleep-text"></p>
-  </section>
-  <section id="missing" class="kiosk__missing" hidden>
-    <h2>This display link doesn't work</h2>
-    <p>The board may have been deleted, or the link is incomplete.</p>
-    <p><a class="hs-btn" href="/new">Make a board</a></p>
-  </section>
-  <div id="banner" class="kiosk__banner" role="status" hidden></div>
-  <button id="fs" class="kiosk__fs" type="button" hidden>Full screen</button>
+  <main class="kiosk__main">
+    <h1 class="sr-only">Bus Board display</h1>
+    <div id="stage" class="kiosk__stage"></div>
+    <section id="sleep" class="kiosk__sleep" hidden>
+      <p id="sleep-clock" class="kiosk__clock"></p>
+      <p id="sleep-text"></p>
+    </section>
+    <section id="missing" class="kiosk__missing" hidden>
+      <h2>This display link doesn't work</h2>
+      <p>The board may have been deleted, or the link is incomplete.</p>
+      <p><a class="hs-btn" href="/new">Make a board</a></p>
+    </section>
+    <div id="banner" class="kiosk__banner" role="status" hidden></div>
+  </main>
   <footer class="kiosk__foot">
-    <p id="attr"></p>
-    <p>Bus Board &middot; Vin's Atelier</p>
+    <div class="kiosk__legal">
+      <p id="attr"></p>
+      <p>Bus Board &middot; Vin's Atelier</p>
+    </div>
+    <button id="fs" class="kiosk__fs" type="button" hidden>Full screen</button>
   </footer>
   <script type="module" src="/src/app/display.ts"></script>
 </body>

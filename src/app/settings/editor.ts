@@ -3,7 +3,7 @@ import { MAX_PLACES, MAX_RULES, MAX_SERVICES, MAX_SETUPS, placesLeft, servicesLe
 import type { BoardConfig, Day, Place, Rule, Setup } from "../../shared/types";
 import { getDisplay, getStop, previewFrames, searchStations, type Station, type StopHit, isApiError } from "../api";
 import { mountLedSim, mountTabletView, type TabletView } from "../sim";
-import { ask, debounce, field, h, keepFocus } from "./dom";
+import { ask, debounce, field, h, keepFocus, sum } from "./dom";
 import { helpStop } from "./links";
 import { distText, findStops, loadStops, nearest } from "./stops";
 
@@ -35,9 +35,9 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
   const placesEl = h("section", { class: "hs-card st-card", "aria-labelledby": "st-h-places" });
   const addEl = h("section", { class: "hs-card st-card", "aria-labelledby": "st-h-add" });
   const previewEl = h("section", { class: "hs-card st-card", "aria-labelledby": "st-h-prev" });
-  const scheduleEl = h("section", { class: "hs-card st-card", "aria-labelledby": "st-h-sched" });
-  const quietEl = h("section", { class: "hs-card st-card", "aria-labelledby": "st-h-quiet" });
-  const displayEl = h("section", { class: "hs-card st-card", "aria-labelledby": "st-h-disp" });
+  const scheduleEl = h("details", { class: "hs-card st-card st-disc" });
+  const quietEl = h("details", { class: "hs-card st-card st-disc" });
+  const displayEl = h("details", { class: "hs-card st-card st-disc" });
   const noticeEl = h("div", { class: "st-notice" });
   const errEl = h("div", { class: "st-errors", role: "alert" });
   const saveBtn = h("button", { class: "hs-btn st-save__btn", type: "button" }, opts.saveLabel);
@@ -107,7 +107,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
   const meter = h("p", { class: "st-meter", role: "status", "aria-live": "polite" });
   function renderPlaces() {
     const s = cur();
-    meter.textContent = `${s.places.length} of ${MAX_PLACES} stops ·${servicesLeft(s)} of ${MAX_SERVICES} services left`;
+    meter.textContent = `${s.places.length} of ${MAX_PLACES} stops · ${servicesLeft(s)} of ${MAX_SERVICES} services left`;
     const list = h("div", { class: "st-places" });
     s.places.forEach((p, i) => {
       ensureInfo(p);
@@ -249,7 +249,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
         h("button", { class: "hs-btn hs-btn--alt", type: "button", onclick: () => { cfg.rules = cfg.rules.filter((x) => x !== r); changed(); } }, "Remove"));
     });
     scheduleEl.replaceChildren(
-      h("h2", { id: "st-h-sched" }, "When should this setup show?"),
+      sum("When should this setup show?", `${isDef ? "Default setup" : "Not the default"}${mine.length ? ` · ${mine.length} time${mine.length > 1 ? "s" : ""}` : ""}`),
       h("p", { class: "st-hint" }, "Times are Singapore time. If no time matches, the board shows its default setup."),
       isDef ? h("p", { class: "st-ok" }, "This is the default setup. It shows whenever no time below matches.") : h("button", { class: "hs-btn hs-btn--alt", type: "button", onclick: () => { cfg.defaultSetupId = s.id; changed(); } }, "Show this when no time matches"),
       ruleEls.length ? h("div", {}, ...ruleEls) : h("p", { class: "st-empty" }, "No times yet. Add one, like weekdays 7:00 to 9:00."),
@@ -266,7 +266,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
     const sel = h("select", { onchange: () => { cfg.quiet = sel.value === "off" ? null : { start: q?.start ?? "23:00", end: q?.end ?? "06:00", mode: sel.value === "dim" ? "dim" : "off" }; changed(); } },
       h("option", { value: "off" }, "Never"), h("option", { value: "dim" }, "Dim the screen"), h("option", { value: "screen" }, "Switch the screen off"));
     sel.value = !q ? "off" : q.mode === "dim" ? "dim" : "screen";
-    quietEl.replaceChildren(h("h2", { id: "st-h-quiet" }, "Quiet hours"), field("At night, the board should", sel, "Good for a bedroom or hallway."),
+    quietEl.replaceChildren(sum("Quiet hours", !q ? "Never" : `${q.mode === "dim" ? "Dim" : "Screen off"} ${q.start}-${q.end}`), field("At night, the board should", sel, "Good for a bedroom or hallway."),
       q ? h("div", { class: "st-times" }, h("span", {}, "From"), timeIn(q.start, "Quiet from", (t) => (q.start = t)), h("span", {}, "to"), timeIn(q.end, "Quiet until", (t) => (q.end = t))) : "");
   }
   function radios<T extends string | number>(name: string, label: string, cur: T, opts: [T, string][], set: (v: T) => void, hint?: string) {
@@ -284,7 +284,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
     const out = h("output", { id: "st-br-v", for: "st-br" }, `${d.brightness}%`);
     br.id = "st-br";
     br.addEventListener("input", () => { d.brightness = Number(br.value); out.textContent = `${d.brightness}%`; changed(false); });
-    displayEl.replaceChildren(h("h2", { id: "st-h-disp" }, "How it looks"),
+    displayEl.replaceChildren(sum("How it looks", `${d.width === 64 ? "1 panel" : "2 panels"}, ${d.size === "large" ? "Large" : "Normal"}, ${d.theme[0].toUpperCase()}${d.theme.slice(1)}`),
       radios("w", "Screen size", d.width, [[64, "One panel (64 wide)"], [128, "Two panels (128 wide)"]], (v) => (d.width = v)),
       radios("sz", "Text size", d.size, [["normal", "Normal"], ["large", "Large"]], (v) => (d.size = v), "Large is easier to read from 5 m."),
       radios("th", "Colour", d.theme, [["amber", "Amber"], ["white", "White"], ["mint", "Mint"]], (v) => (d.theme = v)),

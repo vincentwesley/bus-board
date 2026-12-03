@@ -3,7 +3,7 @@ import { attribution } from "../../shared/arrivals";
 import type { BoardConfig } from "../../shared/types";
 import { deleteBoard, getBoard, isApiError, putBoard, rotateKey } from "../api";
 import { boardHref, readBoards } from "../common";
-import { ask, field, h, toast } from "./dom";
+import { ask, field, h, sum, toast } from "./dom";
 import { mountEditor, type Editor } from "./editor";
 import { renderLinks } from "./links";
 import { removeBoard, saveBoard } from "./store";
@@ -75,7 +75,7 @@ function start(config: BoardConfig, version0: number, displayId: string) {
           h("button", { class: "hs-btn hs-btn--alt", type: "button", onclick: () => { version = latest.configVersion; name = latest.config.name; ed.setConfig(latest.config); ed.notice(null); } }, "Load their changes"))));
     }
   }
-  const danger = h("section", { class: "hs-card st-card", "aria-labelledby": "st-h-danger" }, h("h2", { id: "st-h-danger" }, "Key and deleting"),
+  const danger = h("details", { class: "hs-card st-card st-disc" }, sum("Change key or delete", "Old links stop working"),
     h("p", { class: "st-hint" }, "Changing the key makes a new settings link. Old links and QR codes stop working."),
     h("div", { class: "st-row" },
       h("button", { class: "hs-btn hs-btn--alt", type: "button", onclick: () => void change() }, "Change key"),
@@ -88,6 +88,7 @@ function start(config: BoardConfig, version0: number, displayId: string) {
       saveBoard({ boardId, key, name });
       drawLinks();
       toast("New key made. Use the new link and QR code below.");
+      linksBox.open = true;
       links.scrollIntoView();
     } catch (e) {
       toast(isApiError(e) ? e.message : "Couldn't change the key. Try again.");
@@ -104,7 +105,8 @@ function start(config: BoardConfig, version0: number, displayId: string) {
     }
   }
 
-  app.replaceChildren(...[switcher, mount, h("h2", {}, "Links and QR code"), links, danger].filter((x): x is HTMLElement => !!x));
+  const linksBox = h("details", { class: "hs-card st-card st-disc" }, sum("Links and QR code", "Display link, settings link"), links);
+  app.replaceChildren(...[switcher, mount, linksBox, danger].filter((x): x is HTMLElement => !!x));
   const ed: Editor = mountEditor(mount, { config, saveLabel: "Save changes", showName: true, displayId, onSave: save });
   drawLinks();
 }

@@ -18,6 +18,7 @@ test("a wrong key shows the same friendly page", async ({ page }) => {
 test("changing the key kills the old link", async ({ page }) => {
   const { settings } = await createBoardWith(page);
   await page.goto(settings);
+  await page.getByText("Change key or delete").click();
   await page.getByRole("button", { name: "Change key" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Change key" }).click();
   await expect(page.getByText("New key made.")).toBeVisible();
@@ -45,6 +46,7 @@ test("a stale save offers to keep or replace", async ({ page, context }) => {
 test("delete needs the board name typed", async ({ page }) => {
   const { settings } = await createBoardWith(page);
   await page.goto(settings);
+  await page.getByText("Change key or delete").click();
   await page.getByRole("button", { name: "Delete board" }).click();
   const confirm = page.getByRole("dialog").getByRole("button", { name: "Delete board" });
   await expect(confirm).toBeDisabled();
