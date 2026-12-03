@@ -84,16 +84,19 @@ body.kiosk { margin: 0; background: #000; color: #f2f2f2; font-family: var(--fon
 .kiosk__stage .tb__board { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .kiosk__stage .tb__head { flex: none; font-size: clamp(1.25rem, calc(4 * var(--u)), 4rem); }
 .kiosk__stage .tb__label { flex: none; font-size: clamp(1.25rem, calc(4 * var(--u)), 4rem); }
-.kiosk__stage .tb__crowd { flex: none; font-size: clamp(1rem, calc(3 * var(--u)), 3rem); }
+.kiosk__stage .tb__crowd { flex: none; }
 .kiosk__stage .tb__place { flex: var(--n, 1) 1 0; min-height: 0; display: flex; flex-direction: column; }
 .kiosk__stage .tb__row { flex: 1 1 0; min-height: 0; max-height: 32vh; container-type: size; padding-block: 0; gap: 2cqw; }
-.kiosk__stage .tb__svc { font-size: min(45cqh, 11cqw); min-width: 3.4ch; }
+.kiosk__stage .tb__svc { font-size: min(45cqh, 14cqw); min-width: 3.4ch; }
 .kiosk__stage .tb__first { gap: 1cqw; }
-.kiosk__stage.tb .tb__min, .kiosk__stage.tb .tb__min.is-arr { font-size: min(80cqh, 22vh, 16cqw); }
+.kiosk__stage.tb .tb__min, .kiosk__stage.tb .tb__min.is-arr { font-size: min(70cqh, 22vh, 18cqw); }
 .kiosk__stage .tb__rest { margin-left: auto; gap: 2cqw; }
-.kiosk__stage .tb__min2 { font-size: min(35cqh, 11vh, 8cqw); }
+.kiosk__stage .tb__min2 { font-size: min(30cqh, 11vh, 7cqw); }
 .kiosk__stage .tb__load { width: min(14cqh, 2.5cqw); height: min(14cqh, 2.5cqw); }
-.kiosk__stage .tb__state { font-size: min(30cqh, 6cqw); }
+.kiosk__stage .tb__state { font-size: min(40cqh, 6.5cqw); }
+.kiosk__stage .tb__place--mrt { justify-content: flex-start; flex: 0 0 auto; }
+.kiosk__stage .tb__place--mrt .tb__row { flex: 0 0 auto; height: 18vh; }
+.kiosk__stage .tb__crowd { font-size: min(5vh, 3vw); padding-top: var(--s3); }
 @media (orientation: landscape) and (min-width: 40rem) {
   .kiosk__stage.tb:not([data-places="1"]) .tb__board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(0, 1fr); column-gap: calc(3 * var(--u)); }
   .kiosk__stage.tb:not([data-places="1"]) .tb__head { grid-column: 1 / -1; }

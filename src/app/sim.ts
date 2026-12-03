@@ -122,7 +122,7 @@ export function mountTabletView(el: HTMLElement, payload: DisplayPayload): Table
       .join(". ");
 
   function placeNode(pl: PlaceView): HTMLElement {
-    const sec = node("section", "tb__place");
+    const sec = node("section", pl.kind === "mrt" ? "tb__place tb__place--mrt" : "tb__place");
     sec.style.setProperty("--n", String(Math.max(1, pl.kind === "mrt" ? pl.lines.length : pl.rows.length))); // row-count weight for the kiosk layout
     sec.append(node("h2", "tb__label", pl.label));
     if (pl.kind === "mrt") {
