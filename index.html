@@ -3,25 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Live Singapore bus arrivals: public website and home display.">
+  <meta name="description" content="A live bus board for the screen by your door. Pick your Singapore stops and put any screen on the display link.">
   <meta name="author" content="Vin, Vin's Atelier">
   <link rel="author" href="/humans.txt">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#11150e">
-  <title>Bus Board</title>
+  <title>Bus Board: live Singapore bus arrivals</title>
   <script src="/theme-init.js"></script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Bus Board","description":"A live bus board for the screen by your door.","publisher":{"@type":"Organization","name":"Vin's Atelier","url":"https://vwesley.dev","founder":{"@type":"Person","name":"Vincent Wesley","alternateName":"Vin"}}}</script>
 </head>
 <body>
-  <header class="top">
-    <p class="hs-eyebrow">Singapore</p>
-    <h1>Bus Board</h1>
-    <button id="theme" class="hs-btn" type="button" aria-pressed="false">Light theme</button>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-top">
+    <a class="site-top__brand" href="/">Bus Board</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/about">About</a></li>
+        <li><a href="/privacy">Privacy</a></li>
+        <li><button id="theme" class="hs-btn hs-btn--alt" type="button" aria-pressed="false">Light theme</button></li>
+      </ul>
+    </nav>
   </header>
-  <main>
-    <section class="hs-card" aria-labelledby="h-count">
-      <h2 id="h-count">Counter</h2>
-      <p>Count: <output id="count" class="mono">0</output></p>
-      <button id="inc" class="hs-btn" type="button">Add one</button>
+  <main id="main">
+    <section class="hero" aria-labelledby="h-hero">
+      <div class="hero__text">
+        <p class="hs-eyebrow">Singapore bus arrivals</p>
+        <h1 id="h-hero">Bus Board</h1>
+        <p class="hero__lead">A live bus board for the screen by your door.</p>
+        <p>Pick your stops once. Any old tablet, TV or a small LED panel then shows when your buses are due.</p>
+        <p class="hero__cta">
+          <a class="hs-btn" href="/new">Make your board</a>
+          <span id="mine" class="hero__mine"></span>
+        </p>
+      </div>
+      <figure class="demo">
+        <div class="demo__bezel">
+          <span class="hs-chip demo__tag">Demo</span>
+          <canvas id="led" class="demo__led" width="640" height="320"></canvas>
+          <div id="tab" class="demo__tab" tabindex="0" aria-label="Demo bus board" hidden></div>
+        </div>
+        <p id="demo-err" class="demo__err" role="status" hidden>The demo is offline right now. It retries by itself.</p>
+        <div class="seg" role="group" aria-label="Demo view">
+          <button type="button" data-view="led" aria-pressed="true">LED panel</button>
+          <button type="button" data-view="tablet" aria-pressed="false">Tablet</button>
+        </div>
+        <figcaption>Demo board with made-up arrival times, not real buses.</figcaption>
+      </figure>
+    </section>
+
+    <section class="how" aria-labelledby="h-how">
+      <h2 id="h-how">How it works</h2>
+      <ol class="how__steps">
+        <li class="hs-card"><h3>Pick your stops</h3><p>Search by name, road or the 5-digit code on the stop pole, then choose the services you take.</p></li>
+        <li class="hs-card"><h3>Put any screen on the display link</h3><p>Open the link on a tablet, TV or spare phone and leave it on. It stays awake and fills the screen.</p></li>
+        <li class="hs-card"><h3>Change it from your phone anytime</h3><p>Use different stops for mornings and evenings, or switch for one trip. The screen updates by itself.</p></li>
+      </ol>
+    </section>
+
+    <section class="hs-card hw" aria-labelledby="h-hw">
+      <h2 id="h-hw">Or build a real LED board</h2>
+      <p>A 64 by 32 LED panel and a small ESP32 board show the same thing as the demo above, pixel for pixel. Parts list and build notes are open.</p>
+      <p><a class="hs-btn hs-btn--alt" href="https://github.com/vincentwesley/bus-board/blob/main/docs/HARDWARE.md" target="_blank" rel="noopener">Hardware guide on GitHub</a></p>
+    </section>
+
+    <section class="legal" aria-label="Data sources and disclaimer">
+      <p id="attr">Contains information from LTA DataMall from the Land Transport Authority, made available under the terms of the Singapore Open Data Licence version 1.0 https://data.gov.sg/open-data-licence</p>
+      <p>Station names &copy; OpenStreetMap contributors, ODbL 1.0.</p>
+      <p>Not affiliated with LTA or any bus operator. <a href="/about">About</a> &middot; <a href="/privacy">Privacy</a></p>
     </section>
   </main>
   <footer>
@@ -49,7 +97,7 @@
         <b class="spark">></b><b class="spark">></b><b class="spark spark--sm">></b><b class="spark spark--sm">></b>
       </div>
       <div class="creator__art" aria-hidden="true">
-        <img src="creator.webp" alt="" width="456" height="613" loading="lazy" decoding="async">
+        <img src="/creator.webp" alt="" width="456" height="613" loading="lazy" decoding="async">
       </div>
       <div class="creator__text">
         <p class="creator__eyebrow">Made by</p>
@@ -112,5 +160,6 @@
   </div>
   </footer>
   <script type="module" src="/src/main.ts"></script>
+  <script type="module" src="/src/app/landing.ts"></script>
 </body>
 </html>
