@@ -1,0 +1,46 @@
+{
+  "odata.metadata": "https://datamall2.mytransport.sg/ltaodataservice/v3/BusArrival",
+  "BusStopCode": "83139",
+  "Services": [
+    {
+      "ServiceNo": "155",
+      "Operator": "SBST",
+      "NextBus": {
+        "OriginCode": "52009",
+        "DestinationCode": "84009",
+        "EstimatedArrival": "2024-08-14T23:58:10+08:00",
+        "Monitored": 1,
+        "Latitude": "1.3183185",
+        "Longitude": "103.9003205",
+        "VisitNumber": "1",
+        "Load": "SEA",
+        "Feature": "WAB",
+        "Type": "SD"
+      },
+      "NextBus2": {
+        "OriginCode": "",
+        "DestinationCode": "",
+        "EstimatedArrival": "",
+        "Monitored": 0,
+        "Latitude": "",
+        "Longitude": "",
+        "VisitNumber": "",
+        "Load": "",
+        "Feature": "",
+        "Type": ""
+      },
+      "NextBus3": {
+        "OriginCode": "",
+        "DestinationCode": "",
+        "EstimatedArrival": "",
+        "Monitored": 0,
+        "Latitude": "",
+        "Longitude": "",
+        "VisitNumber": "",
+        "Load": "",
+        "Feature": "",
+        "Type": ""
+      }
+    }
+  ]
+}

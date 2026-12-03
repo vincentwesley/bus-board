@@ -1,0 +1,22 @@
+{
+  "value": [
+    {
+      "Station": "EW13",
+      "StartTime": "2024-08-14T16:40:00+08:00",
+      "EndTime": "2024-08-14T16:50:00+08:00",
+      "CrowdLevel": "m"
+    },
+    {
+      "Station": "EW14",
+      "StartTime": "2024-08-14T16:40:00+08:00",
+      "EndTime": "2024-08-14T16:50:00+08:00",
+      "CrowdLevel": "l"
+    },
+    {
+      "Station": "EW15",
+      "StartTime": "2024-08-14T16:40:00+08:00",
+      "EndTime": "2024-08-14T16:50:00+08:00",
+      "CrowdLevel": "h"
+    }
+  ]
+}

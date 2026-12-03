@@ -1,0 +1,47 @@
+{
+  "odata.metadata": "https://datamall2.mytransport.sg/ltaodataservice/BusRoutes",
+  "value": [
+    {
+      "ServiceNo": "155",
+      "Operator": "SBST",
+      "Direction": 1,
+      "StopSequence": 5,
+      "BusStopCode": "83139",
+      "Distance": 1.2,
+      "WD_FirstBus": "0530",
+      "WD_LastBus": "2330",
+      "SAT_FirstBus": "0530",
+      "SAT_LastBus": "2330",
+      "SUN_FirstBus": "0600",
+      "SUN_LastBus": "2330"
+    },
+    {
+      "ServiceNo": "15",
+      "Operator": "SBST",
+      "Direction": 1,
+      "StopSequence": 12,
+      "BusStopCode": "83139",
+      "Distance": 1.2,
+      "WD_FirstBus": "0500",
+      "WD_LastBus": "0030",
+      "SAT_FirstBus": "0500",
+      "SAT_LastBus": "0030",
+      "SUN_FirstBus": "0500",
+      "SUN_LastBus": "0030"
+    },
+    {
+      "ServiceNo": "150",
+      "Operator": "SBST",
+      "Direction": 1,
+      "StopSequence": 3,
+      "BusStopCode": "83139",
+      "Distance": 1.2,
+      "WD_FirstBus": "0600",
+      "WD_LastBus": "-",
+      "SAT_FirstBus": "-",
+      "SAT_LastBus": "-",
+      "SUN_FirstBus": "-",
+      "SUN_LastBus": "-"
+    }
+  ]
+}

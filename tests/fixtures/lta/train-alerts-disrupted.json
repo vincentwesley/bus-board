@@ -1,0 +1,21 @@
+{
+  "value": {
+    "Status": 2,
+    "AffectedSegments": [
+      {
+        "Line": "NEL",
+        "Direction": "Both",
+        "Stations": "NE1,NE3",
+        "FreePublicBus": "",
+        "FreeMRTShuttle": "",
+        "MRTShuttleDirection": ""
+      }
+    ],
+    "Message": [
+      {
+        "Content": "1520hrs: NEL - No train service between HarbourFront and Dhoby Ghaut stations. Estimated travel time 30 mins.",
+        "CreatedDate": "2024-08-14 15:20:00"
+      }
+    ]
+  }
+}
