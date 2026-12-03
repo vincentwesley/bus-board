@@ -1,33 +1,52 @@
 # Bus Board
 
-Live Singapore bus arrivals: a public website and a home display. By Vin's Atelier.
+Live Singapore bus arrivals for a home display. Pick up to 4 stops or MRT stations and 10 services, then show them on an LED panel, an old tablet or a TV, readable from across the room. Free and open source, by Vin's Atelier.
+
+Screenshots: coming soon.
+
+## How it works
+- A Cloudflare Worker holds the LTA DataMall key and fetches arrivals. The key never reaches the browser or a device.
+- The site renders the board in your browser. For an LED panel, the Worker sends pre-rendered frames (`/api/d/<displayId>/frames`) that the device just displays. Settings changes arrive on the next poll.
+- One pixel renderer feeds both the simulator and the frames.
+- Design docs: `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/FREE-TIER.md`, `docs/HARDWARE.md`.
 
 ## Run
 ```
 npm ci --ignore-scripts
-npm run dev          # front end
-npm run dev:worker   # Worker + D1 via wrangler
 npm run check        # typecheck + lint + unit
 npm run build        # dist/
+npx wrangler dev     # Worker + D1 + site locally
 ```
 
-## Secrets and network calls
-- Secrets: `LTA_ACCOUNT_KEY` (name in `.dev.vars.example`, never commit values; deploy with `npx wrangler secret put`).
-- Network calls: LTA DataMall (from the Worker only). The browser talks to same-origin `/api/*`. Geolocation is used only for "near me", on request.
+## Secrets
+Only `LTA_ACCOUNT_KEY` (name listed in `.dev.vars.example`). Never commit values. Deploy with `npx wrangler secret put LTA_ACCOUNT_KEY`.
 
-## Data
-Stop and route data is bundled JSON refreshed by a weekly cron; D1 holds app state. No analytics or trackers.
+## Network calls
+- The Worker calls `datamall2.mytransport.sg` (LTA DataMall) only.
+- The browser talks only to our own origin.
+- No analytics, no trackers, no third-party runtime hosts.
 
-## Removal on request
-Third-party data (LTA DataMall) is credited in `THIRD_PARTY_NOTICES.md`; to have anything removed, open an issue or contact the owner via GitHub (vincentwesley).
+## Data stored
+- Board configs: the names you type, stop codes, schedules.
+- No accounts, emails, addresses or locations.
+- "Near me" runs on your phone. Your location is never sent.
+- Board edit keys are stored only as a SHA-256 hash.
+
+## Removal requests
+Delete your board with the delete button on its settings page. For anything else, use a private report as described in `SECURITY.md`.
 
 ## Deploy
-Cloudflare Workers static assets (`wrangler.jsonc`); fill `database_id` first. See `docs/NEEDS-VIN.md`.
+Cloudflare Workers with static assets (`wrangler.jsonc`). Owner steps: `docs/NEEDS-VIN.md`.
+
+## Attribution and disclaimer
+Contains information from LTA DataMall (Bus Arrival, Bus Stops, Bus Routes, Train Service Alerts, Station Crowd Density) from the Land Transport Authority, made available under the Singapore Open Data Licence version 1.0 (https://data.gov.sg/open-data-licence). Station names: (c) OpenStreetMap contributors, ODbL 1.0.
+
+Bus Board is not affiliated with LTA or any bus operator. Not for safety-critical use. See `THIRD_PARTY_NOTICES.md`.
 
 ## Credits
-Designed and built by Vin, Vin's Atelier (https://vwesley.dev). Logo by @portus_workstation / @wason25_pz (Instagram); the logo is all rights reserved (see `NOTICE.md`), not covered by the MIT licence.
+Designed and built by Vin, Vin's Atelier (https://vwesley.dev). Logo by @portus_workstation / @wason25_pz (Instagram); the Vin's Atelier logo is all rights reserved (see `NOTICE.md`), not covered by the MIT licence.
 
 ## Licence
-MIT, see `LICENSE`; personal content in `NOTICE.md`. Third-party material in `THIRD_PARTY_NOTICES.md`.
+MIT, see `LICENSE`; personal content in `NOTICE.md`.
 
-Provided as is, no warranty.
+Provided as is, without warranty.
