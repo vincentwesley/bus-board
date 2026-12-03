@@ -6,7 +6,7 @@ test.use({ viewport: { width: 375, height: 812 }, permissions: ["geolocation"], 
 
 test("stranger flow: search by name, by code, near me, save, display updates", async ({ page, context }) => {
   // make the display poll quickly (the page clamps to 5 s)
-  await page.route(/\/api\/d\/[^/]+$/, async (route) => {
+  await context.route(/\/api\/d\/[^/]+$/, async (route) => {
     const res = await route.fetch();
     const j = await res.json();
     await route.fulfill({ response: res, json: { ...j, pollMs: 1000 } });

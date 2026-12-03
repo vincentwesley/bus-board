@@ -21,8 +21,8 @@ test("changing the key kills the old link", async ({ page }) => {
   await page.getByRole("button", { name: "Change key" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Change key" }).click();
   await expect(page.getByText("New key made.")).toBeVisible();
+  await page.goto("/");
   await page.goto(settings);
-  await page.reload();
   await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeVisible();
 });
 

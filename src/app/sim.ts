@@ -63,6 +63,7 @@ export function mountLedSim(canvas: HTMLCanvasElement, opts: { scale?: number } 
     const id = `${s}:${p}`;
     if (!force && id === shown) return;
     shown = id;
+    canvas.dataset.page = id; // set:page, lets e2e compare the canvas to the decoded frame
     paint(dec, dec.frames[s][p] ?? dec.frames[s][0]);
   }
 

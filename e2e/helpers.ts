@@ -2,6 +2,8 @@
 import { expect, type Page } from "@playwright/test";
 
 export async function startNew(page: Page, name = "Home") {
+  // the Worker rate-limits board creation per IP (5/min); give each test its own address
+  await page.context().setExtraHTTPHeaders({ "cf-connecting-ip": `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}` });
   await page.goto("/new");
   await page.getByLabel("Board name").fill(name);
   await page.getByRole("button", { name: "Next: choose your stops" }).click();

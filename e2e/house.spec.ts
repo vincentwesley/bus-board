@@ -3,7 +3,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const PATHS = ["/", "/new"]; // add each new page
+const PATHS = ["/", "/new", "/privacy", "/about"];
 
 for (const path of PATHS) {
   for (const theme of ["dark", "light"] as const) {
@@ -30,7 +30,7 @@ for (const path of PATHS) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(path);
     await page.mouse.wheel(0, 2000);
-    await page.locator("a:not(.hs-skip), button").first().hover();
+    await page.locator(".site-top__brand").first().hover();
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   });
 }
