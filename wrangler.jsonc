@@ -22,5 +22,10 @@
   ],
   // Sun 03:00 and 03:05 SGT (UTC+8) = Sat 19:00 and 19:05 UTC.
   "triggers": { "crons": ["0 19 * * 6", "5 19 * * 6"] },
-  "vars": { "DEMO": "auto" }
+  "vars": { "DEMO": "auto", "POLL_SECONDS": "60" },
+  // Free Workers Rate Limiting (period must be 10 or 60 s). Keyed by CF-Connecting-IP in code.
+  "ratelimits": [
+    { "name": "RL_BOARDS", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RL_PREVIEW", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
+  ]
 }
