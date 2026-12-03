@@ -45,7 +45,7 @@ describe("chunked directory loader", () => {
     expect(runs).toBeLessThan(10);
 
     const stop = (await (await call(env, "/api/stops/10001")).json()) as { services: string[] };
-    expect(stop.services).toEqual(["15", "7", "99"].sort());
+    expect(stop.services).toEqual(["15", "99"]); // filler service 7 lives on 2xxxx stops only
     const rt = await env.DB.prepare("SELECT wd_first, wd_last FROM route_times WHERE stop='10001' AND service='15'").first();
     expect(rt).toEqual({ wd_first: "0530", wd_last: "0030" }); // widest of both directions, past midnight wins
     const sj = (await (await call(env, "/api/stops.json")).json()) as { loaded: boolean; stops: unknown[] };
