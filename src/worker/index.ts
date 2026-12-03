@@ -28,6 +28,8 @@ const baseHeaders = { "x-content-type-options": "nosniff", "referrer-policy": "n
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { ...baseHeaders, "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra } });
 const fail = (status: number, code: string, message: string, extra: Record<string, string> = {}, more: object = {}) => json({ error: { code, message, ...more } }, status, extra);
+// Bad %-escapes decode to "" so the route returns its normal 400/404 instead of throwing.
+const safeDecode = (s: string) => { try { return decodeURIComponent(s); } catch { return ""; } };
 
 // ---- ids, keys, hashing ----
 const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -233,7 +235,7 @@ export default {
         const m = re.exec(url.pathname);
         if (!m) continue;
         const h = methods[req.method];
-        return h ? await h({ req, env, url, now: Date.now(), p: m.slice(1).map(decodeURIComponent) }) : fail(405, "method_not_allowed", "Method not allowed", { allow: Object.keys(methods).join(", ") });
+        return h ? await h({ req, env, url, now: Date.now(), p: m.slice(1).map(safeDecode) }) : fail(405, "method_not_allowed", "Method not allowed", { allow: Object.keys(methods).join(", ") });
       }
       return fail(404, "not_found", "Not found");
     } catch (e) {
