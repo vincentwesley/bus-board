@@ -2,6 +2,8 @@
 
 Run commands in `C:\Coding Projects\bus-board`.
 
+> **Keep the LTA key to yourself.** Never paste it into a Claude chat or any file in the repo. Enter it only at the hidden prompt of `npx wrangler secret put LTA_ACCOUNT_KEY`, in your own terminal (not `!` inside Claude). If it ever leaks, ask LTA for a new key via the DataMall contact page and run the same command again.
+
 1. **LTA DataMall key.** Request it at https://datamall.lta.gov.sg/content/datamall/en/request-for-api.html (purpose: Website/Portal). The key arrives by email. Until it is set, the site runs in clearly labelled DEMO mode.
 2. **Cloudflare deploy.**
    ```

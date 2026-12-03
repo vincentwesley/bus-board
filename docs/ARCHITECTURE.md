@@ -95,3 +95,11 @@ The simulator decodes exactly these bytes (`decodeFrames(buf)` in frames.ts) and
 - `/board#b=<boardId>&k=<editKey>` settings (fragment so the key never reaches server logs). Saves the link in localStorage for the household phone ("Open my board").
 - `/d?id=<displayId>` full-screen tablet/TV display; `/d?id=<displayId>&led=1` LED simulator full screen.
 - `/privacy`, `/about` (attribution, disclaimer, hardware notes link). 404 page from the kit.
+
+## As built (differences from the contract above, 2026-12-03)
+- **Station data:** `stations.json` lists `lines` as LTA crowd-API names (`EWL`, `NSL`, ...), not two-letter prefixes. It holds 174 MRT stations and no LRT.
+- **`/api/stops.json`:** returns `{ v, loaded, demo?, stops }`. `loaded` stays false until the first full directory load. The settings page searches this list on the phone and calls `/api/stops?q=` only while it isn't loaded.
+- **Directory cron:** one trigger, `*/10 * * * *`, not two weekly ones. A cursor in `meta` loads `DIR_PAGES_PER_RUN` pages per run and refreshes weekly.
+- **Timing constants:** all live in `src/shared/timing.ts`. Pages poll with `startPoller` (`src/app/common.ts`), which backs off on errors and pauses while the tab is hidden.
+- **Rendering:** the header label fits about 5 characters on a 64-wide board. The "after" column shows only the second bus. Page dots sit on the last row. Frame sets 1 and 2 shift `fetchedAt` together with `now`, so the stale pixel only reflects the real fetch age.
+- **Demo:** `/api/d/demo` is built straight from `demoPayload`, not through the board pipeline. Demo arrivals exist only for stops 83139 and 01012.
