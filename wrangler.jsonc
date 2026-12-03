@@ -20,7 +20,7 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Sun 03:00 and 03:05 SGT (UTC+8) = Sat/Sun 19:00 UTC per cron below.
-  "triggers": { "crons": ["0 19 * * 0", "5 19 * * 0"] },
+  // Sun 03:00 and 03:05 SGT (UTC+8) = Sat 19:00 and 19:05 UTC.
+  "triggers": { "crons": ["0 19 * * 6", "5 19 * * 6"] },
   "vars": { "DEMO": "auto" }
 }
