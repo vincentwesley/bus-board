@@ -24,7 +24,7 @@ LTA is not the bottleneck. Worker requests from polling are.
 | `PUT /api/boards/:id` | 0 | 1 | 1 | none |
 | `GET /api/stops?q=` | 0 (5-digit code lookup may call BusStops) | a few | 0 | short |
 | `GET /api/stops.json` | 0 | 1 (bulk) | 0 | 1 day |
-| Cron directory load | about 30 per invocation, two invocations | 0 | about 31k rows per week | none |
+| Cron directory load | `DIR_PAGES_PER_RUN` (default 2) per run, one run every 10 min until done | 1 per run when idle, a few when loading | about 31k rows per weekly cycle | none |
 
 Arrivals are never written to D1.
 
@@ -38,9 +38,11 @@ Arrivals are never written to D1.
 Every response carries `pollMs`. The server raises it when the daily count runs high (for example 60 s to 90 s to 120 s). Devices obey it. Tablet pages obey it too.
 
 ## Cron directory load
-- Weekly, Sunday 03:00 SGT, two invocations (minute :00 and :05).
-- Each loads about 30 pages of 500 rows, under 50 subrequests.
-- About 31k row writes per week, far below the 100k per day limit.
+- ONE cron trigger, every 10 minutes (the free plan allows 5 per account, shared with other Workers).
+- Each run reads `meta`. Directory complete and under 7 days old: return after one D1 read. Otherwise load the next `DIR_PAGES_PER_RUN` pages (BusStops first, then BusRoutes) from a stored cursor and upsert them.
+- A full load is about 65 pages, so about 33 runs (about 5.5 hours). It starts automatically within about 6 hours of the first deploy, then refreshes weekly. Until it completes, search by code uses the live fallback and `/api/stops.json` says `loaded:false`.
+- `DIR_PAGES_PER_RUN` is the CPU knob: the free plan allows 10 ms CPU per invocation, so lower it to 1 if runs fail on CPU.
+- About 31k row writes per cycle, far below the 100k per day limit.
 
 ## Cache API
 - Only promised on custom domains. Use `bus.vwesley.dev` to get one shared cache per colo (Singapore traffic lands in SIN).

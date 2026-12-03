@@ -4,7 +4,7 @@ import { validateConfig } from "../shared/limits";
 import type { BoardConfig } from "../shared/types";
 import stationData from "./data/stations.json";
 import { DEMO_STOPS, type StopHit } from "./demo-stops";
-import { loadDirectory } from "./directory";
+import { dirState, loadDirectory } from "./directory";
 import { cached, num, rec, str, upstreamJson } from "./lta";
 import { arrivals, buildPayload, isDemo, pollMsOf } from "./payload";
 
@@ -14,6 +14,7 @@ export interface Env {
   DEMO: string; // "auto" (demo when no key) | "1" | "0"
   LTA_ACCOUNT_KEY?: string; // secret: never in responses, logs, cache keys
   POLL_SECONDS?: string; // the single polling knob, default "60"
+  DIR_PAGES_PER_RUN?: string; // directory pages per cron run, default "2" (CPU knob)
   RL_BOARDS?: RateLimit; // optional in dev/tests
   RL_PREVIEW?: RateLimit;
 }
@@ -173,9 +174,10 @@ async function stopByCode(env: Env, code: string, now: number): Promise<StopHit 
 
 async function stopsJson(env: Env) {
   const { results } = await env.DB.prepare("SELECT code, name, road, lat, lon FROM stops").all<StopRow>();
-  const loaded = results.length > 0;
-  const list = loaded ? results : isDemo(env) ? DEMO_STOPS : [];
-  return json({ v: 1, loaded, ...(loaded || !list.length ? {} : { demo: true }), stops: list.map((s) => [s.code, s.name, s.road, s.lat, s.lon]) }, 200, {
+  // loaded = a full directory load has completed at least once; until then the UI should say "stop list loading".
+  const loaded = !!(await dirState(env.DB))?.everDone;
+  const list = results.length ? results : isDemo(env) ? DEMO_STOPS : [];
+  return json({ v: 1, loaded, ...(results.length || !list.length ? {} : { demo: true }), stops: list.map((s) => [s.code, s.name, s.road, s.lat, s.lon]) }, 200, {
     "cache-control": loaded ? "public, max-age=86400" : "public, max-age=60",
   });
 }
@@ -228,7 +230,7 @@ export default {
       return fail(500, "internal", "Something went wrong");
     }
   },
-  async scheduled(c, env): Promise<void> {
-    await loadDirectory(env, c.cron, Date.now());
+  async scheduled(_c, env): Promise<void> {
+    await loadDirectory(env, Date.now());
   },
 } satisfies ExportedHandler<Env>;

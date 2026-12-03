@@ -20,9 +20,10 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Sun 03:00 and 03:05 SGT (UTC+8) = Sat 19:00 and 19:05 UTC.
-  "triggers": { "crons": ["0 19 * * 6", "5 19 * * 6"] },
-  "vars": { "DEMO": "auto", "POLL_SECONDS": "60" },
+  // ONE cron (free plan: 5 triggers per account). Each run checks D1 meta and loads the next DIR_PAGES_PER_RUN pages
+  // of the stop/route directory; once complete it exits after one read until 7 days have passed.
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "vars": { "DEMO": "auto", "POLL_SECONDS": "60", "DIR_PAGES_PER_RUN": "2" },
   // Free Workers Rate Limiting (period must be 10 or 60 s). Keyed by CF-Connecting-IP in code.
   "ratelimits": [
     { "name": "RL_BOARDS", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },

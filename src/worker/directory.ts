@@ -1,9 +1,12 @@
 import type { Env } from "./index";
 import { num, rec, str, upstreamJson } from "./lta";
 
-export const CRON_A = "0 19 * * 6";
-export const CRON_B = "5 19 * * 6";
 const PAGE = 500;
+const WEEK = 7 * 86400000;
+const STOP_PAGES = 12;
+const ROUTE_PAGES = 70;
+
+export type DirState = { phase: "stops" | "routes" | "done"; page: number; startedAt: number; doneAt?: number; everDone?: boolean };
 
 // [wd_first, wd_last, sat_first, sat_last, sun_first, sun_last], "HHMM" or null
 type RT = (string | null)[];
@@ -22,75 +25,89 @@ export function widen(a: RT | undefined, b: RT): RT {
   });
 }
 
-async function pages(env: Env, path: string, from: number, to: number, onRows: (rows: Record<string, unknown>[]) => void) {
-  for (let p = from; p < to; p++) {
-    const v = rec(await upstreamJson(env, `${path}?$skip=${p * PAGE}`)).value;
-    const rows = Array.isArray(v) ? (v as unknown[]).map(rec) : [];
-    if (!rows.length) return;
-    onRows(rows);
-    if (rows.length < PAGE) return;
-  }
-}
+// Same widening in SQL, to merge a page into what is already stored (old row = unqualified columns).
+const E = (l: string, f: string) => `(CAST(${l} AS INTEGER) + (${l} < ${f}) * 2400)`;
+const merge = ["wd", "sat", "sun"]
+  .flatMap((d) => {
+    const [f, l] = [`${d}_first`, `${d}_last`];
+    const ex = (c: string) => `excluded.${c}`;
+    return [
+      `${f} = CASE WHEN ${f} IS NULL OR ${l} IS NULL THEN ${ex(f)} WHEN ${ex(f)} IS NULL OR ${ex(l)} IS NULL THEN ${f} WHEN ${ex(f)} < ${f} THEN ${ex(f)} ELSE ${f} END`,
+      `${l} = CASE WHEN ${f} IS NULL OR ${l} IS NULL THEN ${ex(l)} WHEN ${ex(f)} IS NULL OR ${ex(l)} IS NULL THEN ${l} WHEN ${E(ex(l), ex(f))} > ${E(l, f)} THEN ${ex(l)} ELSE ${l} END`,
+    ];
+  })
+  .join(", ");
+// ponytail: windows only ever widen, never narrow, across weekly refreshes; add a wipe-on-restart if routes shrink in practice.
+const UPSERT_RT = `INSERT INTO route_times (stop, service, wd_first, wd_last, sat_first, sat_last, sun_first, sun_last) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(stop, service) DO UPDATE SET ${merge}`;
 
 async function run(db: D1Database, stmts: D1PreparedStatement[]) {
   for (let i = 0; i < stmts.length; i += 100) await db.batch(stmts.slice(i, i + 100));
 }
 
-/** Weekly directory load in two invocations (A: stops + route pages 0..29, B: route pages 30..44), each under 50 external fetches. */
-export async function loadDirectory(env: Env, cron: string, now: number): Promise<void> {
+export async function dirState(db: D1Database): Promise<DirState | null> {
+  const r = await db.prepare("SELECT v FROM meta WHERE k = 'dir'").first<{ v: string }>();
+  return r ? (JSON.parse(r.v) as DirState) : null;
+}
+
+/**
+ * Chunked directory load driven by ONE cron trigger every 10 minutes (free plan: 5 triggers per account).
+ * Each run: one meta read; done and under 7 days old => return. Else fetch up to DIR_PAGES_PER_RUN pages from the cursor
+ * (BusStops, then BusRoutes), upsert them with the cursor in the same batch. A full load is ~65 pages.
+ */
+export async function loadDirectory(env: Env, now: number): Promise<void> {
   if (!env.LTA_ACCOUNT_KEY) return;
   const db = env.DB;
-  const isB = cron === CRON_B;
-  const svcs = new Map<string, Set<string>>();
-  const touched = new Map<string, RT>(); // "stop|service" -> window
-  const stops: { code: string; name: string; road: string; lat: number; lon: number }[] = [];
+  let st: DirState | null = await dirState(db);
+  if (st?.phase === "done" && now - (st.doneAt ?? 0) < WEEK) return;
+  if (!st || st.phase === "done") st = { phase: "stops", page: 0, startedAt: now, everDone: st?.everDone };
+  // ponytail: DIR_PAGES_PER_RUN is the CPU calibration knob; the free plan allows 10 ms CPU per invocation, so lower it to "1" if runs exceed that.
+  const perRun = Math.max(1, Number(env.DIR_PAGES_PER_RUN ?? "2") || 2);
 
-  if (!isB)
-    await pages(env, "/BusStops", 0, 12, (rows) => {
+  for (let n = 0; n < perRun && st.phase !== "done"; n++) {
+    const stops: boolean = st.phase === "stops";
+    const v = rec(await upstreamJson(env, `/${stops ? "BusStops" : "BusRoutes"}?$skip=${st.page * PAGE}`)).value;
+    const rows = Array.isArray(v) ? (v as unknown[]).map(rec) : [];
+    const stmts: D1PreparedStatement[] = [];
+    if (stops) {
       for (const r of rows) {
         const code = str(r.BusStopCode);
-        if (code) stops.push({ code, name: str(r.Description), road: str(r.RoadName), lat: num(r.Latitude) ?? 0, lon: num(r.Longitude) ?? 0 });
+        if (code)
+          stmts.push(
+            db
+              .prepare("INSERT INTO stops (code, name, road, lat, lon, services) VALUES (?,?,?,?,?,'') ON CONFLICT(code) DO UPDATE SET name=excluded.name, road=excluded.road, lat=excluded.lat, lon=excluded.lon")
+              .bind(code, str(r.Description), str(r.RoadName), num(r.Latitude) ?? 0, num(r.Longitude) ?? 0),
+          );
       }
-    });
-  await pages(env, "/BusRoutes", isB ? 30 : 0, isB ? 45 : 30, (rows) => {
-    for (const r of rows) {
-      const stop = str(r.BusStopCode);
-      const svc = str(r.ServiceNo);
-      if (!stop || !svc) continue;
-      (svcs.get(stop) ?? svcs.set(stop, new Set()).get(stop)!).add(svc);
-      const k = `${stop}|${svc}`;
-      touched.set(k, widen(touched.get(k), [hhmm(r.WD_FirstBus), hhmm(r.WD_LastBus), hhmm(r.SAT_FirstBus), hhmm(r.SAT_LastBus), hhmm(r.SUN_FirstBus), hhmm(r.SUN_LastBus)]));
+    } else {
+      const svcs = new Map<string, Set<string>>();
+      const win = new Map<string, RT>();
+      for (const r of rows) {
+        const stop = str(r.BusStopCode);
+        const svc = str(r.ServiceNo);
+        if (!stop || !svc) continue;
+        (svcs.get(stop) ?? svcs.set(stop, new Set()).get(stop)!).add(svc);
+        const k = `${stop}|${svc}`;
+        win.set(k, widen(win.get(k), [hhmm(r.WD_FirstBus), hhmm(r.WD_LastBus), hhmm(r.SAT_FirstBus), hhmm(r.SAT_LastBus), hhmm(r.SUN_FirstBus), hhmm(r.SUN_LastBus)]));
+      }
+      const codes = [...svcs.keys()];
+      for (let i = 0; i < codes.length; i += 90) {
+        const part = codes.slice(i, i + 90);
+        const { results } = await db.prepare(`SELECT code, services FROM stops WHERE code IN (${part.map(() => "?").join(",")})`).bind(...part).all<{ code: string; services: string }>();
+        for (const o of results) {
+          const set = svcs.get(o.code)!;
+          for (const s of o.services.split(",")) if (s) set.add(s);
+          stmts.push(db.prepare("UPDATE stops SET services = ? WHERE code = ?").bind([...set].sort().join(","), o.code));
+        }
+      }
+      for (const [k, t] of win) {
+        const [stop, service] = k.split("|");
+        stmts.push(db.prepare(UPSERT_RT).bind(stop, service, ...t));
+      }
     }
-  });
-
-  const stmts: D1PreparedStatement[] = [];
-  if (isB) {
-    // Merge with what invocation A stored.
-    const { results: old } = await db.prepare("SELECT code, services FROM stops").all<{ code: string; services: string }>();
-    const have = new Map(old.map((o) => [o.code, o.services]));
-    for (const [code, set] of svcs) {
-      if (!have.has(code)) continue;
-      for (const s of have.get(code)!.split(",")) if (s) set.add(s);
-      stmts.push(db.prepare("UPDATE stops SET services = ? WHERE code = ?").bind([...set].sort().join(","), code));
-    }
-    const { results: rt } = await db.prepare("SELECT * FROM route_times").all<Record<string, string | null>>();
-    for (const r of rt) {
-      const k = `${r.stop}|${r.service}`;
-      const t = touched.get(k);
-      if (t) touched.set(k, widen([r.wd_first, r.wd_last, r.sat_first, r.sat_last, r.sun_first, r.sun_last], t));
-    }
-  } else {
-    for (const s of stops)
-      stmts.push(
-        db
-          .prepare("INSERT INTO stops (code, name, road, lat, lon, services) VALUES (?,?,?,?,?,?) ON CONFLICT(code) DO UPDATE SET name=excluded.name, road=excluded.road, lat=excluded.lat, lon=excluded.lon, services=excluded.services")
-          .bind(s.code, s.name, s.road, s.lat, s.lon, [...(svcs.get(s.code) ?? [])].sort().join(",")),
-      );
+    const cap = stops ? STOP_PAGES : ROUTE_PAGES;
+    if (rows.length < PAGE || st.page + 1 >= cap) st = stops ? { ...st, phase: "routes", page: 0 } : { ...st, phase: "done", doneAt: now, everDone: true };
+    else st = { ...st, page: st.page + 1 };
+    stmts.push(db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('dir', ?)").bind(JSON.stringify(st)));
+    await run(db, stmts);
   }
-  for (const [k, t] of touched) {
-    const [stop, service] = k.split("|");
-    stmts.push(db.prepare("INSERT OR REPLACE INTO route_times (stop, service, wd_first, wd_last, sat_first, sat_last, sun_first, sun_last) VALUES (?,?,?,?,?,?,?,?)").bind(stop, service, ...t));
-  }
-  stmts.push(db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)").bind(isB ? "routes_b" : "routes_a", JSON.stringify({ at: now, stops: stops.length, routes: touched.size })));
-  await run(db, stmts);
 }

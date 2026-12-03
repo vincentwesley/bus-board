@@ -16,7 +16,7 @@ Run commands in `C:\Coding Projects\bus-board`.
    npx wrangler d1 migrations apply bus-board --remote
    npm run build && npx wrangler deploy
    ```
-   Live at https://bus-board.vwesley.workers.dev. The stop directory loads at the next Sunday 03:00 SGT cron. Until then, search by 5-digit stop code works (live lookup) and near-me is unavailable.
+   Live at https://bus-board.vwesley.workers.dev. The stop directory loads automatically within about 6 hours of the first deploy (one cron every 10 minutes), then refreshes weekly. Until then, search by 5-digit stop code uses the live fallback and near-me is unavailable.
 3. **Optional custom domain `bus.vwesley.dev`** (enables the shared Cache API). Cloudflare dashboard > Workers & Pages > bus-board > Settings > Domains & Routes > Add Custom Domain > `bus.vwesley.dev`. This needs vwesley.dev on the same Cloudflare account. Then set the canonical URL: env var `SITE_URL=https://bus.vwesley.dev`.
 4. **IPOS trademark check (manual).** Go to https://digitalhub.ipos.gov.sg/ > IP Search > Trade Marks. Search "Bus Board" and "BusBoard", then run Similar Mark Search. If a conflicting Singapore mark appears in classes for apps or displays, tell Claude. Findings so far are in `DECISIONS.md` D12.
 5. **Make your own board.** Open the site, create a board, add your stops and services. Put the display link on the tablet or TV. Print the QR card.
