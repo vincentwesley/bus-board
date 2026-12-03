@@ -12,9 +12,19 @@ Continue work on **Bus Board** (IRL-97; repo `vincentwesley/bus-board`; not depl
 - Key `LTA_ACCOUNT_KEY` only via `.dev.vars` / `wrangler secret`. Without it the Worker runs in DEMO mode.
 
 ## Current state (2026-12-03)
-- M0 research, M1 scaffold and M2 build are done: shared logic + 64x32 renderer + frames codec (`src/shared`), Worker API/D1/chunked directory cron/demo (`src/worker`), pages: landing with live demo simulator, `/new`, `/board` editor, `/d` display, privacy, about (`src/app`).
-- Unit and worker tests: 55 passing.
-- M3 test round (e2e, axe, visual-check, design-review) is in progress. See PLAN.md.
+- Milestone 1 (software) is done and pushed to public `vincentwesley/bus-board` `main`. It is not deployed (owner steps).
+- What exists:
+  - Shared logic, the 64x32 renderer and the frames codec (`src/shared`).
+  - The Worker API with D1, the chunked directory cron and demo mode (`src/worker`).
+  - Pages: the landing page with a live demo simulator, `/new`, the `/board` editor, the `/d` display (tablet/TV, plus `&led=1` for the LED view), privacy and about (`src/app`).
+- Green on 2026-12-03:
+  - `npm run check`: 55 unit and worker tests.
+  - Build and budgets.
+  - e2e: 74 tests, desktop and 375 px.
+  - axe: clean.
+  - design-review: 2 rounds.
+  - security-review: clean.
+  - Pre-public gate: passed.
 
 ## Next: hardware session
 - Firmware = `esp32-core-kit` + `mrcodetastic/ESP32-HUB75-MatrixPanel-DMA` (classic ESP32 or S3, not C3). It fetches `/api/d/<displayId>/frames` (binary format in ARCHITECTURE.md) and blits the frames. Needs an HTTPS CA bundle (core-kit currently refuses https without a CA). The display id is entered in the WiFiManager portal.
