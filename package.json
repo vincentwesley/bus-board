@@ -1,0 +1,46 @@
+{
+  "name": "bus-board",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Singapore live bus arrivals: public website and home display.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Vin, Vin's Atelier (https://vwesley.dev)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vincentwesley/bus-board.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "check:budgets": "node scripts/check-budgets.mjs",
+    "knip": "knip",
+    "dev:worker": "wrangler dev"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@cloudflare/workers-types": "5.20261201.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.0",
+    "@types/node": "^24.19.2",
+    "eslint": "^10.14.0",
+    "knip": "^6.45.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0",
+    "wrangler": "4.170.0"
+  },
+  "dependencies": {
+    "motion": "^14.13.0"
+  }
+}
