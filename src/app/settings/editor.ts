@@ -1,11 +1,12 @@
 // The board editor shared by /new and /board: setups, places, schedule, quiet hours, display, live preview.
 import { MAX_PLACES, MAX_RULES, MAX_SERVICES, MAX_SETUPS, placesLeft, servicesLeft, validateConfig } from "../../shared/limits";
+import { sgClock } from "../../shared/schedule";
 import type { BoardConfig, Day, Place, Rule, Setup } from "../../shared/types";
 import { getDisplay, getStop, previewFrames, searchStations, type Station, type StopHit, isApiError } from "../api";
 import { mountLedSim, mountTabletView, type TabletView } from "../sim";
-import { ask, debounce, field, h, keepFocus, sum } from "./dom";
+import { ask, debounce, field, h, keepFocus, sum, uid } from "./dom";
 import { helpStop } from "./links";
-import { distText, findStops, loadStops, nearest } from "./stops";
+import { distText, findStops, loadStops, nearest, ready } from "./stops";
 
 export type EditorOpts = {
   config: BoardConfig;
@@ -17,9 +18,10 @@ export type EditorOpts = {
 export type Editor = { getConfig(): BoardConfig; setConfig(c: BoardConfig): void; notice(el: HTMLElement | null): void };
 
 const DAYS: [Day, string][] = [["wd", "Weekdays"], ["sat", "Saturday"], ["sun", "Sunday"]];
-const sgTime = (ms: number) => new Date(ms + 8 * 3600000).toISOString().slice(11, 16);
 const svcSort = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
-const newId = () => `s${Math.random().toString(36).slice(2, 7)}`;
+const newId = () => uid("s").replace("-", ""); // setup ids are 1-12 lowercase letters/digits
+// Quiet-hours select: [option value, label, quiet mode (null = never)]
+const MODES: [string, string, "dim" | "off" | null][] = [["off", "Never", null], ["dim", "Dim the screen", "dim"], ["screen", "Switch the screen off", "off"]];
 
 type Result = { kind: "bus"; code: string; name: string; road: string; dist?: number } | { kind: "mrt"; code: string; name: string; lines: string[] };
 
@@ -205,12 +207,16 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
   search.addEventListener("input", () => searchSoon(search.value));
   search.addEventListener("focus", () => void loadStops().catch(() => undefined), { once: true });
 
+  function disableNear() {
+    nearBtn.hidden = true;
+    nearNote.textContent = "Near me will work after the stop list loads (weekly).";
+  }
   async function nearMe() {
     if (!("geolocation" in navigator)) { statusEl.textContent = "This browser can't share its location. Search by name or stop number instead."; return; }
     statusEl.textContent = "Finding where you are...";
     try {
       const l = await loadStops();
-      if (!l.loaded && !l.demo) { nearBtn.hidden = true; nearNote.textContent = "Near me will work after the stop list loads (weekly)."; statusEl.textContent = ""; return; }
+      if (!ready(l)) { disableNear(); statusEl.textContent = ""; return; }
       const pos = await new Promise<GeolocationPosition>((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, { timeout: 15000, maximumAge: 60000 }));
       seq++;
       results = nearest(l.stops, pos.coords.latitude, pos.coords.longitude).map((s): Result => ({ kind: "bus", code: s.code, name: s.name, road: s.road, dist: s.dist }));
@@ -224,15 +230,13 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
   function renderAdd() {
     addEl.replaceChildren(h("h2", { id: "st-h-add" }, "Add a stop"), field("Find a bus stop or MRT station", search, "The bus stop number is the 5-digit code on the stop's sign."),
       h("div", { class: "st-row" }, nearBtn), nearNote, statusEl, resultsEl, helpStop());
-    loadStops().then((l) => { if (!l.loaded && !l.demo) { nearBtn.hidden = true; nearNote.textContent = "Near me will work after the stop list loads (weekly)."; } }).catch(() => undefined);
+    loadStops().then((l) => { if (!ready(l)) disableNear(); }).catch(() => undefined);
     renderResults();
   }
 
   // ---------------------------------------------------------------- schedule / quiet / display
-  const timeIn = (v: string, label: string, set: (t: string) => void) => {
-    const i = h("input", { type: "time", value: v, required: true, "aria-label": label, oninput: () => { if (i.value) { set(i.value); changed(false); } } });
-    return i;
-  };
+  const timeIn = (v: string, label: string, set: (t: string) => void) =>
+    h("input", { type: "time", value: v, required: true, "aria-label": label, oninput: (e: Event) => { const t = (e.target as HTMLInputElement).value; if (t) { set(t); changed(false); } } });
   function renderSchedule() {
     const s = cur();
     const mine = cfg.rules.filter((r) => r.setupId === s.id);
@@ -254,7 +258,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
       isDef ? h("p", { class: "st-ok" }, "This is the default setup. It shows whenever no time below matches.") : h("button", { class: "hs-btn hs-btn--alt", type: "button", onclick: () => { cfg.defaultSetupId = s.id; changed(); } }, "Show this when no time matches"),
       ruleEls.length ? h("div", {}, ...ruleEls) : h("p", { class: "st-empty" }, "No times yet. Add one, like weekdays 7:00 to 9:00."),
       h("button", { class: "hs-btn hs-btn--alt", type: "button", disabled: cfg.rules.length >= MAX_RULES, onclick: () => { cfg.rules.push({ setupId: s.id, days: ["wd"], start: "07:00", end: "09:00" } satisfies Rule); changed(); } }, "Add a time"),
-      ov ? h("p", { class: "st-ok" }, `Showing this setup until ${sgTime(ov.until)} (Singapore time).`) : "",
+      ov ? h("p", { class: "st-ok" }, `Showing this setup until ${sgClock(ov.until)} (Singapore time).`) : "",
       h("div", { class: "st-row" },
         h("button", { class: "hs-btn hs-btn--alt", type: "button", onclick: () => { cfg.override = { setupId: s.id, until: Date.now() + 2 * 3600000 }; changed(); } }, "Show now for 2 hours"),
         ov ? h("button", { class: "hs-btn hs-btn--alt", type: "button", onclick: () => { cfg.override = null; changed(); } }, "Go back to the schedule") : null),
@@ -263,9 +267,9 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
   }
   function renderQuiet() {
     const q = cfg.quiet;
-    const sel = h("select", { onchange: () => { cfg.quiet = sel.value === "off" ? null : { start: q?.start ?? "23:00", end: q?.end ?? "06:00", mode: sel.value === "dim" ? "dim" : "off" }; changed(); } },
-      h("option", { value: "off" }, "Never"), h("option", { value: "dim" }, "Dim the screen"), h("option", { value: "screen" }, "Switch the screen off"));
-    sel.value = !q ? "off" : q.mode === "dim" ? "dim" : "screen";
+    const sel = h("select", { onchange: () => { const mode = MODES.find((m) => m[0] === sel.value)?.[2]; cfg.quiet = mode ? { start: q?.start ?? "23:00", end: q?.end ?? "06:00", mode } : null; changed(); } },
+      ...MODES.map(([value, label]) => h("option", { value }, label)));
+    sel.value = MODES.find((m) => m[2] === (q?.mode ?? null))![0];
     quietEl.replaceChildren(sum("Quiet hours", !q ? "Never" : `${q.mode === "dim" ? "Dim" : "Screen off"} ${q.start}-${q.end}`), field("At night, the board should", sel, "Good for a bedroom or hallway."),
       q ? h("div", { class: "st-times" }, h("span", {}, "From"), timeIn(q.start, "Quiet from", (t) => (q.start = t)), h("span", {}, "to"), timeIn(q.end, "Quiet until", (t) => (q.end = t))) : "");
   }
@@ -317,7 +321,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
     }
   }
   const previewSoon = debounce(() => void refreshPreview(), 800);
-  window.setInterval(() => void refreshPreview(), 60000);
+  window.setInterval(() => { if (!document.hidden) void refreshPreview(); }, 60000);
   function setView(v: "led" | "tablet") {
     view = v;
     led.hidden = v !== "led";

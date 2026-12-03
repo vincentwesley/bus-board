@@ -1,20 +1,7 @@
 // Tiny DOM helpers for the settings pages. All text goes through text nodes / textContent, never innerHTML.
-type Child = Node | string | null | false | undefined;
-const PROPS = new Set(["value", "checked", "disabled", "hidden", "maxLength", "min", "max", "step", "type"]);
+import { h } from "../dom";
 
-export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...kids: Child[]): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v === undefined || v === null || v === false) continue;
-    if (k === "class") e.className = String(v);
-    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v as EventListener);
-    else if (PROPS.has(k)) (e as unknown as Record<string, unknown>)[k] = v;
-    else e.setAttribute(k, v === true ? "" : String(v));
-  }
-  for (const c of kids) if (c) e.append(c);
-  return e;
-}
-
+export { h };
 /** Disclosure row: 48px tap target, title plus a short hint of the current value. */
 export const sum = (title: string, value: string) => h("summary", {}, h("span", { class: "st-disc__t" }, title), h("span", { class: "st-disc__v" }, value));
 

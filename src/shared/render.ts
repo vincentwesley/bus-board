@@ -1,17 +1,18 @@
 import { minutesText } from "./arrivals";
 import { glyph } from "./font";
-import { sgParts } from "./schedule";
+import { sgClock } from "./schedule";
+import { isStale } from "./timing";
 import type { Bus, BusRow, DisplayPayload, PlaceView, Theme } from "./types";
 
 // Palette indices
-export const C_BG = 0;
-export const C_BRIGHT = 1; // minutes: brightest element
-export const C_DIM = 2; // header, "after" times
+// 0 = background
+const C_BRIGHT = 1; // minutes: brightest element
+const C_DIM = 2; // header, "after" times
 export const C_ACCENT = 3; // "Arr"
-export const C_GREEN = 4;
-export const C_AMBER = 5;
+const C_GREEN = 4;
+const C_AMBER = 5;
 export const C_RED = 6; // stale pixel, disruption
-export const C_MID = 7; // service numbers, labels
+const C_MID = 7; // service numbers, labels
 
 type RGB = [number, number, number];
 const BASE: Record<Theme, { primary: RGB; accent: RGB }> = {
@@ -73,13 +74,8 @@ const lineColor = (l: { status: string }) => (l.status === "disrupted" ? C_RED :
 
 type Ctx = { w: number; h: number; now: number };
 
-function clockStr(now: number) {
-  const m = sgParts(now).minutes;
-  return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-}
-
 function header(b: Uint8Array, { w, h, now }: Ctx, label: string, page: number, pages: number) {
-  const clock = clockStr(now);
+  const clock = sgClock(now);
   const cx = w - 1 - textW(clock, 1); // leaves last column free for the stale pixel
   text(b, w, h, cx, 0, clock, C_DIM);
   const max = Math.max(0, Math.floor((cx - 3 + 1) / 6));
@@ -193,6 +189,6 @@ export function renderPages(payload: DisplayPayload, now: number, width: number,
       pages.push(b);
     }
   } else pages = build(payload, now, width, height);
-  if (now - payload.fetchedAt > 60000) for (const b of pages) b[width - 1] = C_RED;
+  if (isStale(payload, now)) for (const b of pages) b[width - 1] = C_RED;
   return pages;
 }

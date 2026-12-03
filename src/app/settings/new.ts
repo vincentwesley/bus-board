@@ -1,15 +1,15 @@
 // /new: name the board, set up the first stops, create it, then show the links.
-import { attribution } from "../../shared/arrivals";
 import { defaultConfig } from "../../shared/limits";
 import { createBoard } from "../api";
+import { $, mountAttribution } from "../common";
 import { saveBoard } from "./store";
 import { field, h } from "./dom";
 import { mountEditor } from "./editor";
 import { renderLinks } from "./links";
 import "../settings.css";
 
-const app = document.getElementById("app")!;
-document.getElementById("attr")!.textContent = attribution(Date.now());
+const app = $("app");
+mountAttribution();
 
 const cfg = defaultConfig();
 cfg.setups[0].name = "Main";

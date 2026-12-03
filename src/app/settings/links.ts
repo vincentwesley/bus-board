@@ -28,7 +28,7 @@ function linkRow(o: { title: string; hint: string; url: string; open?: boolean; 
   return h("div", {}, h("label", { for: o.id, class: "st-lbl" }, o.title), h("p", { class: "st-hint" }, o.hint), inp, row);
 }
 
-export function qrCard(name: string, settingsUrl: string): HTMLElement {
+function qrCard(name: string, settingsUrl: string): HTMLElement {
   const svg = renderSVG(settingsUrl, { ecc: "M", border: 2 });
   const img = h("img", { class: "st-qr", alt: "QR code. Scan it to change the bus board.", width: 220, height: 220, src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` });
   return h(
@@ -40,7 +40,7 @@ export function qrCard(name: string, settingsUrl: string): HTMLElement {
   );
 }
 
-export function helpTv(): HTMLElement {
+function helpTv(): HTMLElement {
   return h(
     "details",
     { class: "st-help" },

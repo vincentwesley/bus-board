@@ -1,11 +1,12 @@
 // Full-screen kiosk: /d?id=<displayId> (tablet board) or &led=1 (LED simulator).
 import "../tokens.css";
 import "./app.css";
-import { attribution } from "../shared/arrivals";
+import { sgClock } from "../shared/schedule";
+import { MAX_SLEEP_POLL_MS, MIN_POLL_MS, framePollMs } from "../shared/timing";
 import { getDisplay, getFrames, isApiError } from "./api";
+import { $, mountAttribution, startPoller } from "./common";
 import { mountLedSim, mountTabletView, type TabletView } from "./sim";
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const q = new URLSearchParams(location.search);
 const id = (q.get("id") ?? "").trim();
 const led = q.get("led") === "1";
@@ -14,7 +15,7 @@ const banner = $("banner");
 const sleepEl = $("sleep");
 const sleepText = $("sleep-text");
 const sleepClock = $("sleep-clock");
-$("attr").textContent = attribution(Date.now());
+mountAttribution();
 
 function missing() {
   stage.hidden = true;
@@ -58,8 +59,6 @@ void keepAwake();
 // ---- views
 let tablet: TabletView | null = null;
 let sim: ReturnType<typeof mountLedSim> | null = null;
-let canvas: HTMLCanvasElement | null = null;
-const sgClock = (ms: number) => new Date(ms + 8 * 3600000).toISOString().slice(11, 16);
 
 function setSleep(until: number | null) {
   stage.hidden = until !== null;
@@ -88,14 +87,14 @@ async function pollTablet(): Promise<number> {
   document.title = `${p.boardName} - Bus Board`;
   const off = p.mode === "off" || (p.sleepUntil !== null && p.sleepUntil > p.now);
   setSleep(off ? (p.sleepUntil ?? 0) : null);
-  if (p.sleepUntil !== null && p.sleepUntil > p.now) return Math.min(30 * 60000, p.sleepUntil - p.now + 1000);
-  return Math.max(5000, p.pollMs);
+  if (p.sleepUntil !== null && p.sleepUntil > p.now) return Math.min(MAX_SLEEP_POLL_MS, p.sleepUntil - p.now + 1000);
+  return Math.max(MIN_POLL_MS, p.pollMs);
 }
 
 async function pollLed(): Promise<number> {
   const d = await getFrames(id);
   if (!sim) {
-    canvas = document.createElement("canvas");
+    const canvas = document.createElement("canvas");
     canvas.className = "kiosk__led";
     stage.replaceChildren(canvas);
     sim = mountLedSim(canvas);
@@ -103,29 +102,27 @@ async function pollLed(): Promise<number> {
   sim.show(d, Date.now());
   const off = (d.flags & 2) !== 0 || d.sleepS > 0;
   setSleep(off ? (d.sleepS > 0 ? Date.now() + d.sleepS * 1000 : 0) : null);
-  if (d.sleepS > 0) return Math.min(30 * 60000, d.sleepS * 1000 + 1000);
-  return Math.max(5, d.pollS || 20) * 1000;
+  if (d.sleepS > 0) return Math.min(MAX_SLEEP_POLL_MS, d.sleepS * 1000 + 1000);
+  return framePollMs(d.pollS);
 }
 
-let fails = 0;
-let base = 20000;
-async function cycle() {
-  let next: number;
-  try {
-    next = await (led ? pollLed() : pollTablet());
-    base = next;
-    fails = 0;
-    lastOk = Date.now();
-    banner.hidden = true;
-  } catch (e) {
-    if (isApiError(e) && e.status === 404) return missing();
-    fails++;
-    showBanner();
-    next = Math.min(300000, base * 2 ** fails); // exponential backoff, cap 5 min
-  }
-  setTimeout(() => void cycle(), next);
-}
-setInterval(() => fails && showBanner(), 30000);
+let failing = false;
+setInterval(() => failing && showBanner(), 30000);
 
 if (!/^[A-Za-z0-9]{1,32}$/.test(id)) missing();
-else void cycle();
+else
+  startPoller(() => (led ? pollLed() : pollTablet()), {
+    onOk() {
+      failing = false;
+      lastOk = Date.now();
+      banner.hidden = true;
+    },
+    onFail(e) {
+      if (isApiError(e) && e.status === 404) {
+        missing();
+        return false;
+      }
+      failing = true;
+      showBanner();
+    },
+  });

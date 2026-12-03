@@ -1,4 +1,4 @@
-import { sgParts, toMinutes } from "./schedule";
+import { DAY, MIN, sgDate, sgParts, toMinutes } from "./schedule";
 import type { Bus, ServiceArrival, RouteWindow, RouteTimes } from "./types";
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -35,7 +35,7 @@ export function parseBusArrival(raw: unknown): ServiceArrival[] {
 
 /** LTA rounding: floor to minutes, under 1 (incl. negative) = "Arr", over 99 = "99+". */
 export function minutesText(eta: number, now: number): string {
-  const n = Math.floor((eta - now) / 60000);
+  const n = Math.floor((eta - now) / MIN);
   return n < 1 ? "Arr" : n > 99 ? "99+" : String(n);
 }
 
@@ -51,7 +51,7 @@ const inside = (w: RouteWindow, m: number) => {
 /** Window for the SGT day; a wrapping window that started yesterday still covers the after-midnight part. */
 export function windowFor(times: RouteTimes, now: number): RouteWindow | null {
   const { day, minutes } = sgParts(now);
-  const y = times[sgParts(now - 86400000).day];
+  const y = times[sgParts(now - DAY).day];
   if (valid(y) && hm(y.last) < hm(y.first) && minutes <= hm(y.last)) return y;
   const t = times[day];
   return valid(t) ? t : null;
@@ -65,6 +65,5 @@ export function serviceState(next: Bus[], window: RouteWindow | null, now: numbe
 }
 
 export function attribution(now: number): string {
-  const date = new Date(now + 8 * 3600000).toISOString().slice(0, 10);
-  return `Contains information from LTA DataMall (Bus Arrival, Bus Stops, Bus Routes, Train Service Alerts, Station Crowd Density) accessed on ${date} SGT from the Land Transport Authority, made available under the terms of the Singapore Open Data Licence version 1.0 https://data.gov.sg/open-data-licence`;
+  return `Contains information from LTA DataMall (Bus Arrival, Bus Stops, Bus Routes, Train Service Alerts, Station Crowd Density) accessed on ${sgDate(now)} SGT from the Land Transport Authority, made available under the terms of the Singapore Open Data Licence version 1.0 https://data.gov.sg/open-data-licence`;
 }

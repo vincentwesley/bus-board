@@ -1,10 +1,9 @@
-import { attribution } from "../shared/arrivals";
+import { MIN_POLL_MS, framePollMs } from "../shared/timing";
 import { getDisplay, getFrames } from "./api";
-import { boardHref, readBoards } from "./common";
+import { $, boardHref, mountAttribution, readBoards, startPoller } from "./common";
 import { mountLedSim, mountTabletView, type TabletView } from "./sim";
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-$("attr").textContent = attribution(Date.now());
+mountAttribution();
 
 const boards = readBoards();
 const mine = $("mine");
@@ -21,37 +20,26 @@ const tabEl = $("tab");
 const err = $("demo-err");
 const sim = mountLedSim(led);
 let tablet: TabletView | null = null;
-let view: "led" | "tablet" = "led";
-let timer = 0;
-let gen = 0;
+let stop = () => {};
 
-async function run(v: "led" | "tablet", g: number) {
-  let next = 30000;
-  try {
-    if (v === "led") {
-      const d = await getFrames("demo");
-      sim.show(d, Date.now());
-      next = Math.max(5, d.pollS || 20) * 1000;
-    } else {
-      const p = await getDisplay("demo");
-      if (tablet) tablet.update(p);
-      else tablet = mountTabletView(tabEl, p);
-      next = Math.max(5000, p.pollMs);
-    }
-    err.hidden = true;
-  } catch {
-    err.hidden = false;
+async function run(v: "led" | "tablet"): Promise<number> {
+  if (v === "led") {
+    const d = await getFrames("demo");
+    sim.show(d, Date.now());
+    return framePollMs(d.pollS);
   }
-  if (g === gen) timer = window.setTimeout(() => void run(v, g), next);
+  const p = await getDisplay("demo");
+  if (tablet) tablet.update(p);
+  else tablet = mountTabletView(tabEl, p);
+  return Math.max(MIN_POLL_MS, p.pollMs);
 }
 
 function setView(v: "led" | "tablet") {
-  view = v;
-  clearTimeout(timer);
+  stop();
   led.hidden = v !== "led";
   tabEl.hidden = v !== "tablet";
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === v));
-  void run(v, ++gen);
+  stop = startPoller(() => run(v), { base: 15000, onOk: () => (err.hidden = true), onFail: () => { err.hidden = false; } }); // first retry after 30 s
 }
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-view]")) b.addEventListener("click", () => setView(b.dataset.view === "tablet" ? "tablet" : "led"));
-setView(view);
+setView("led");

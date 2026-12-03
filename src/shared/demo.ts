@@ -1,4 +1,6 @@
 import { attribution } from "./arrivals";
+import { SGT } from "./schedule";
+import { DEFAULT_POLL_MS } from "./timing";
 import type { Bus, BusRow, DisplayPayload } from "./types";
 
 // DEMO DATA ONLY: stop codes and services are real public identifiers, the arrival times are made up.
@@ -8,7 +10,7 @@ const DEMO_STOPS: Record<string, [string, number[]][]> = {
   "01012": [["12", [130, 540, 980]], ["33", []], ["961", [660, 1500]]],
 };
 
-const iso = (ms: number) => new Date(ms + 8 * 3600000).toISOString().slice(0, 19) + "+08:00";
+const iso = (ms: number) => new Date(ms + SGT).toISOString().slice(0, 19) + "+08:00";
 const blankBus = { OriginCode: "", DestinationCode: "", EstimatedArrival: "", Monitored: 0, Latitude: "", Longitude: "", VisitNumber: "", Load: "", Feature: "", Type: "" };
 
 /** LTA v3 BusArrival-shaped JSON for a demo stop (unknown stop -> no services). */
@@ -33,7 +35,7 @@ export function demoPayload(now: number): DisplayPayload {
   return {
     now,
     fetchedAt: now - 5000,
-    pollMs: 20000,
+    pollMs: DEFAULT_POLL_MS,
     sleepUntil: null,
     configVersion: 1,
     mode: "on",

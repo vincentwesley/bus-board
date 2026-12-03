@@ -5,7 +5,7 @@ import type { BoardConfig, DisplayPayload, DisplaySettings, Setup } from "../sha
 export type ApiError = { code: string; message: string; status: number };
 export type StopHit = { code: string; name: string; road: string; lat: number; lon: number; services: string[] };
 export type Station = { code: string; name: string; lines: string[] };
-export type StopsJson = { v: number; stops: [string, string, string, number, number][] };
+export type StopsJson = { v: number; loaded?: boolean; demo?: boolean; stops: [string, string, string, number, number][] };
 
 export const isApiError = (e: unknown): e is ApiError =>
   typeof e === "object" && e !== null && typeof (e as ApiError).code === "string" && typeof (e as ApiError).status === "number";

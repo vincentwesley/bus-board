@@ -1,8 +1,12 @@
 import type { BoardConfig, Day, Setup } from "./types";
 
-const MIN = 60000;
-const DAY = 86400000;
-const SGT = 8 * 3600000; // fixed +8h, no DST
+export const MIN = 60000;
+export const DAY = 86400000;
+export const SGT = 8 * 3600000; // fixed +8h, no DST
+
+/** Singapore wall clock "HH:MM" / date "YYYY-MM-DD" for epoch ms. */
+export const sgClock = (ms: number): string => new Date(ms + SGT).toISOString().slice(11, 16);
+export const sgDate = (ms: number): string => new Date(ms + SGT).toISOString().slice(0, 10);
 
 // ponytail: public holidays are treated as their weekday (no holiday calendar); add a date list if needed.
 export function sgParts(now: number): { day: Day; minutes: number; dow: number } {

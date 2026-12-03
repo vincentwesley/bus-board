@@ -1,16 +1,15 @@
 // /board#b=<boardId>&k=<key>: the settings page. The key stays in the hash (never in a query, never in logs) and is sent only as a Bearer header.
-import { attribution } from "../../shared/arrivals";
 import type { BoardConfig } from "../../shared/types";
 import { deleteBoard, getBoard, isApiError, putBoard, rotateKey } from "../api";
-import { boardHref, readBoards } from "../common";
+import { $, boardHref, mountAttribution, readBoards } from "../common";
 import { ask, field, h, sum, toast } from "./dom";
 import { mountEditor, type Editor } from "./editor";
 import { renderLinks } from "./links";
 import { removeBoard, saveBoard } from "./store";
 import "../settings.css";
 
-const app = document.getElementById("app")!;
-document.getElementById("attr")!.textContent = attribution(Date.now());
+const app = $("app");
+mountAttribution();
 const hp = new URLSearchParams(location.hash.slice(1));
 const boardId = hp.get("b") ?? "";
 let key = hp.get("k") ?? "";

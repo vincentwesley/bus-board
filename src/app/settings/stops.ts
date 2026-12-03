@@ -1,18 +1,17 @@
 // Local stop search (stop list fetched once, cached in memory) and nearest-stops maths. Coordinates never leave the device.
-import { searchStops, type StopHit } from "../api";
+import { searchStops, stopsJson, type StopHit } from "../api";
 
 export type StopRow = { code: string; name: string; road: string; lat: number; lon: number };
 export type StopList = { loaded: boolean; demo: boolean; stops: StopRow[] };
 
+/** True when the full stop list can be searched locally (real directory loaded, or demo list). */
+export const ready = (l: StopList): boolean => l.loaded || l.demo;
+
 let list: Promise<StopList> | null = null;
 /** GET /api/stops.json once per page; retried on failure. */
 export function loadStops(): Promise<StopList> {
-  list ??= fetch("/api/stops.json")
-    .then(async (r) => {
-      if (!r.ok) throw new Error(String(r.status));
-      const j = (await r.json()) as { loaded?: boolean; demo?: boolean; stops?: [string, string, string, number, number][] };
-      return { loaded: !!j.loaded, demo: !!j.demo, stops: (j.stops ?? []).map(([code, name, road, lat, lon]) => ({ code, name, road, lat, lon })) };
-    })
+  list ??= stopsJson()
+    .then((j) => ({ loaded: !!j.loaded, demo: !!j.demo, stops: (j.stops ?? []).map(([code, name, road, lat, lon]) => ({ code, name, road, lat, lon })) }))
     .catch((e: unknown) => {
       list = null;
       throw e;
@@ -29,7 +28,7 @@ export async function findStops(q: string): Promise<{ rows: StopRow[]; listLoadi
   } catch {
     /* fall through to server search */
   }
-  if (!l || (!l.loaded && !l.demo)) {
+  if (!l || !ready(l)) {
     const hits: StopHit[] = await searchStops(q.trim());
     return { rows: hits, listLoading: !!l };
   }
@@ -42,7 +41,7 @@ export async function findStops(q: string): Promise<{ rows: StopRow[]; listLoadi
 }
 
 const rad = (d: number) => (d * Math.PI) / 180;
-export function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): number {
+function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
   return 12742000 * Math.asin(Math.sqrt(a));
 }

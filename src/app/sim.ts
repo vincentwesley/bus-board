@@ -1,9 +1,11 @@
 // LED simulator (canvas) and tablet/TV board (HTML). Both draw the same data the hardware gets.
 import { minutesText } from "../shared/arrivals";
 import type { DecodedFrames } from "../shared/frames";
+import { sgClock } from "../shared/schedule";
 import type { Bus, DisplayPayload, PlaceView } from "../shared/types";
+import { h } from "./dom";
 
-export function mountLedSim(canvas: HTMLCanvasElement, opts: { scale?: number } = {}): { show(decoded: DecodedFrames, receivedAt: number): void; destroy(): void } {
+export function mountLedSim(canvas: HTMLCanvasElement, opts: { scale?: number } = {}): { show(decoded: DecodedFrames, receivedAt: number): void } {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas is not available");
   canvas.setAttribute("role", "img");
@@ -67,7 +69,7 @@ export function mountLedSim(canvas: HTMLCanvasElement, opts: { scale?: number } 
     paint(dec, dec.frames[s][p] ?? dec.frames[s][0]);
   }
 
-  const timer = window.setInterval(() => draw(), 250);
+  window.setInterval(() => draw(), 250);
   const ro = opts.scale ? null : new ResizeObserver(() => draw(true));
   ro?.observe(canvas);
   return {
@@ -76,10 +78,6 @@ export function mountLedSim(canvas: HTMLCanvasElement, opts: { scale?: number } 
       at = receivedAt;
       draw(true);
     },
-    destroy() {
-      clearInterval(timer);
-      ro?.disconnect();
-    },
   };
 }
 
@@ -87,16 +85,8 @@ export function mountLedSim(canvas: HTMLCanvasElement, opts: { scale?: number } 
 
 const LOAD: Record<string, string> = { SEA: "Seats available", SDA: "Standing available", LSD: "Limited standing" };
 const CROWD: Record<string, string> = { l: "Light crowd", m: "Moderate crowd", h: "Heavy crowd" };
-const sgClock = (now: number) => new Date(now + 8 * 3600000).toISOString().slice(11, 16);
 
-function node<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
-export type TabletView = { update(payload: DisplayPayload): void; destroy(): void };
+export type TabletView = { update(payload: DisplayPayload): void };
 
 export function mountTabletView(el: HTMLElement, payload: DisplayPayload): TabletView {
   let p = payload;
@@ -105,8 +95,8 @@ export function mountTabletView(el: HTMLElement, payload: DisplayPayload): Table
   let clockEl: HTMLElement;
   let staleEl: HTMLElement;
   let lastSay = Date.now();
-  const board = node("div", "tb__board");
-  const live = node("div", "sr-only");
+  const board = h("div", { class: "tb__board" });
+  const live = h("div", { class: "sr-only" });
   live.setAttribute("role", "status");
   live.setAttribute("aria-live", "polite");
   el.classList.add("tb");
@@ -122,40 +112,40 @@ export function mountTabletView(el: HTMLElement, payload: DisplayPayload): Table
       .join(". ");
 
   function placeNode(pl: PlaceView): HTMLElement {
-    const sec = node("section", pl.kind === "mrt" ? "tb__place tb__place--mrt" : "tb__place");
+    const sec = h("section", { class: pl.kind === "mrt" ? "tb__place tb__place--mrt" : "tb__place" });
     sec.style.setProperty("--n", String(Math.max(1, pl.kind === "mrt" ? pl.lines.length : pl.rows.length))); // row-count weight for the kiosk layout
-    sec.append(node("h2", "tb__label", pl.label));
+    sec.append(h("h2", { class: "tb__label" }, pl.label));
     if (pl.kind === "mrt") {
       for (const l of pl.lines) {
-        const row = node("div", `tb__row tb__line tb__line--${l.status}`);
-        row.append(node("span", "tb__svc", l.line), node("span", "tb__state", l.status === "normal" ? "Normal service" : l.status === "disrupted" ? l.message || "Disrupted" : "Status unknown"));
+        const row = h("div", { class: `tb__row tb__line tb__line--${l.status}` });
+        row.append(h("span", { class: "tb__svc" }, l.line), h("span", { class: "tb__state" }, l.status === "normal" ? "Normal service" : l.status === "disrupted" ? l.message || "Disrupted" : "Status unknown"));
         sec.append(row);
       }
-      if (pl.crowd !== "NA") sec.append(node("p", "tb__crowd", CROWD[pl.crowd]));
+      if (pl.crowd !== "NA") sec.append(h("p", { class: "tb__crowd" }, CROWD[pl.crowd]));
       return sec;
     }
     if (pl.error || !pl.rows.length) {
-      sec.append(node("p", "tb__state tb__state--bad", "NO DATA"));
+      sec.append(h("p", { class: "tb__state tb__state--bad" }, "NO DATA"));
       return sec;
     }
     for (const r of pl.rows) {
-      const row = node("div", "tb__row");
-      row.append(node("span", "tb__svc", r.service));
+      const row = h("div", { class: "tb__row" });
+      row.append(h("span", { class: "tb__svc" }, r.service));
       if (r.state === "ok" && r.next.length) {
-        const first = node("span", "tb__min");
+        const first = h("span", { class: "tb__min" });
         mins.push({ el: first, eta: r.next[0].eta });
-        const wrap = node("span", "tb__first");
+        const wrap = h("span", { class: "tb__first" });
         wrap.append(first);
-        const load = (b: Bus) => (LOAD[b.load] ? [node("span", `tb__load tb__load--${b.load.toLowerCase()}`), node("span", "sr-only", LOAD[b.load])] : []);
+        const load = (b: Bus) => (LOAD[b.load] ? [h("span", { class: `tb__load tb__load--${b.load.toLowerCase()}` }), h("span", { class: "sr-only" }, LOAD[b.load])] : []);
         wrap.append(...load(r.next[0]));
-        const rest = node("span", "tb__rest");
+        const rest = h("span", { class: "tb__rest" });
         r.next.slice(1).forEach((b) => {
-          const m = node("span", "tb__min2");
+          const m = h("span", { class: "tb__min2" });
           mins.push({ el: m, eta: b.eta });
           rest.append(m);
         });
         row.append(wrap, rest);
-      } else row.append(node("span", "tb__state", r.state === "not-operating" ? "Not in operation" : "No est."));
+      } else row.append(h("span", { class: "tb__state" }, r.state === "not-operating" ? "Not in operation" : "No est."));
       sec.append(row);
     }
     return sec;
@@ -166,10 +156,10 @@ export function mountTabletView(el: HTMLElement, payload: DisplayPayload): Table
     el.dataset.tint = p.display.theme;
     el.dataset.places = String(p.places.length);
     el.classList.toggle("tb--dim", p.mode === "dim");
-    const head = node("header", "tb__head");
-    head.append(node("p", "tb__title", p.setupName || p.boardName));
-    clockEl = node("span", "tb__clock");
-    staleEl = node("span", "tb__stale");
+    const head = h("header", { class: "tb__head" });
+    head.append(h("p", { class: "tb__title" }, p.setupName || p.boardName));
+    clockEl = h("span", { class: "tb__clock" });
+    staleEl = h("span", { class: "tb__stale" });
     head.append(staleEl, clockEl);
     board.replaceChildren(head, ...p.places.map(placeNode));
     tick();
@@ -196,16 +186,12 @@ export function mountTabletView(el: HTMLElement, payload: DisplayPayload): Table
 
   build();
   live.textContent = summary(Date.now() + offset);
-  const timer = window.setInterval(tick, 1000);
+  window.setInterval(tick, 1000);
   return {
     update(next) {
       p = next;
       offset = p.now - Date.now();
       build();
-    },
-    destroy() {
-      clearInterval(timer);
-      el.replaceChildren();
     },
   };
 }

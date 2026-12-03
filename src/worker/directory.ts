@@ -1,5 +1,5 @@
 import type { Env } from "./index";
-import { num, rec, str, upstreamJson } from "./lta";
+import { num, rec, recs, str, upstreamJson } from "./lta";
 
 const PAGE = 500;
 const WEEK = 7 * 86400000;
@@ -65,8 +65,7 @@ export async function loadDirectory(env: Env, now: number): Promise<void> {
 
   for (let n = 0; n < perRun && st.phase !== "done"; n++) {
     const stops: boolean = st.phase === "stops";
-    const v = rec(await upstreamJson(env, `/${stops ? "BusStops" : "BusRoutes"}?$skip=${st.page * PAGE}`)).value;
-    const rows = Array.isArray(v) ? (v as unknown[]).map(rec) : [];
+    const rows = recs(rec(await upstreamJson(env, `/${stops ? "BusStops" : "BusRoutes"}?$skip=${st.page * PAGE}`)).value);
     const stmts: D1PreparedStatement[] = [];
     if (stops) {
       for (const r of rows) {

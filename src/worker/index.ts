@@ -1,11 +1,12 @@
 import { encodeFrames } from "../shared/frames";
 import { demoPayload } from "../shared/demo";
 import { validateConfig } from "../shared/limits";
+import { STOP_INFO_TTL_S, STOP_SERVICES_TTL_S } from "../shared/timing";
 import type { BoardConfig } from "../shared/types";
 import stationData from "./data/stations.json";
 import { DEMO_STOPS, type StopHit } from "./demo-stops";
 import { dirState, loadDirectory } from "./directory";
-import { cached, num, rec, str, upstreamJson } from "./lta";
+import { cached, num, rec, recs, str, upstreamJson } from "./lta";
 import { arrivals, buildPayload, isDemo, pollMsOf } from "./payload";
 
 export interface Env {
@@ -26,7 +27,7 @@ const ID = /^[a-z2-7]{16}$/;
 const baseHeaders = { "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { ...baseHeaders, "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra } });
-const fail = (status: number, code: string, message: string, extra: Record<string, string> = {}) => json({ error: { code, message } }, status, extra);
+const fail = (status: number, code: string, message: string, extra: Record<string, string> = {}, more: object = {}) => json({ error: { code, message, ...more } }, status, extra);
 
 // ---- ids, keys, hashing ----
 const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -70,7 +71,7 @@ async function limited(binding: RateLimit | undefined, req: Request): Promise<Re
   return success ? null : fail(429, "rate_limited", "Too many requests, try again in a minute", { "retry-after": "60" });
 }
 
-const invalid = (errors: string[]) => json({ error: { code: "invalid_config", message: errors[0] ?? "Invalid config", errors } }, 400);
+const invalid = (errors: string[]) => fail(400, "invalid_config", errors[0] ?? "Invalid config", {}, { errors });
 
 // ---- boards ----
 async function createBoard(req: Request, env: Env, now: number) {
@@ -159,10 +160,9 @@ async function stopByCode(env: Env, code: string, now: number): Promise<StopHit 
   if (isDemo(env)) return DEMO_STOPS.find((s) => s.code === code) ?? null;
   // Directory not loaded yet: live fallback (current services from BusArrival, name from BusStops when it is on the first page).
   try {
-    const a = await cached(`svc:${code}`, 60, now, async () => (await arrivals(env, code, now)).value.map((s) => s.service));
-    const info = await cached(`stop:${code}`, 86400, now, async () => {
-      const v = rec(await upstreamJson(env, `/BusStops?BusStopCode=${code}`)).value;
-      const r = (Array.isArray(v) ? (v as unknown[]).map(rec) : []).find((x) => str(x.BusStopCode) === code);
+    const a = await cached(`svc:${code}`, STOP_SERVICES_TTL_S, now, async () => (await arrivals(env, code, now)).value.map((s) => s.service));
+    const info = await cached(`stop:${code}`, STOP_INFO_TTL_S, now, async () => {
+      const r = recs(rec(await upstreamJson(env, `/BusStops?BusStopCode=${code}`)).value).find((x) => str(x.BusStopCode) === code);
       return r ? { name: str(r.Description), road: str(r.RoadName), lat: num(r.Latitude) ?? 0, lon: num(r.Longitude) ?? 0 } : null;
     }).catch(() => null);
     if (!a.value.length && !info?.value) return null;
@@ -172,14 +172,20 @@ async function stopByCode(env: Env, code: string, now: number): Promise<StopHit 
   }
 }
 
-async function stopsJson(env: Env) {
-  const { results } = await env.DB.prepare("SELECT code, name, road, lat, lon FROM stops").all<StopRow>();
+// ponytail: serialised stops.json kept per isolate for 1 h once the directory is fully loaded (saves ~5k-row reads + stringify per request); stale up to 1 h after a weekly reload.
+let stopsBody: { exp: number; body: string } | null = null;
+const STOPS_BODY_MS = 3600000;
+
+async function stopsJson(env: Env, now: number) {
+  const done = (body: string, loaded: boolean) => new Response(body, { headers: { ...baseHeaders, "content-type": "application/json; charset=utf-8", "cache-control": loaded ? "public, max-age=86400" : "public, max-age=60" } });
+  if (stopsBody && stopsBody.exp > now) return done(stopsBody.body, true);
+  const [{ results }, state] = await Promise.all([env.DB.prepare("SELECT code, name, road, lat, lon FROM stops").all<StopRow>(), dirState(env.DB)]);
   // loaded = a full directory load has completed at least once; until then the UI should say "stop list loading".
-  const loaded = !!(await dirState(env.DB))?.everDone;
+  const loaded = !!state?.everDone;
   const list = results.length ? results : isDemo(env) ? DEMO_STOPS : [];
-  return json({ v: 1, loaded, ...(results.length || !list.length ? {} : { demo: true }), stops: list.map((s) => [s.code, s.name, s.road, s.lat, s.lon]) }, 200, {
-    "cache-control": loaded ? "public, max-age=86400" : "public, max-age=60",
-  });
+  const body = JSON.stringify({ v: 1, loaded, ...(results.length || !list.length ? {} : { demo: true }), stops: list.map((s) => [s.code, s.name, s.road, s.lat, s.lon]) });
+  if (loaded) stopsBody = { exp: now + STOPS_BODY_MS, body };
+  return done(body, loaded);
 }
 
 function searchStations(q: string) {
@@ -189,7 +195,12 @@ function searchStations(q: string) {
 }
 
 // ---- router ----
-type H = (c: { req: Request; env: Env; url: URL; now: number; p: string[] }) => Promise<Response> | Response;
+type Ctx = { req: Request; env: Env; url: URL; now: number; p: string[] };
+type H = (c: Ctx) => Promise<Response> | Response;
+const display = (render: (p: NonNullable<Awaited<ReturnType<typeof displayPayload>>>, c: Ctx) => Response): H => async (c) => {
+  const p = await displayPayload(c.env, c.p[0], c.now);
+  return p ? render(p, c) : fail(404, "not_found", "No such display");
+};
 const routes: [RegExp, Partial<Record<string, H>>][] = [
   [/^\/api\/boards$/, { POST: (c) => createBoard(c.req, c.env, c.now) }],
   [/^\/api\/boards\/([^/]+)$/, {
@@ -201,10 +212,10 @@ const routes: [RegExp, Partial<Record<string, H>>][] = [
     DELETE: (c) => deleteBoard(c.req, c.env, c.p[0]),
   }],
   [/^\/api\/boards\/([^/]+)\/rotate$/, { POST: (c) => rotate(c.req, c.env, c.p[0], c.now) }],
-  [/^\/api\/d\/([^/]+)$/, { GET: async (c) => { const p = await displayPayload(c.env, c.p[0], c.now); return p ? json(p) : fail(404, "not_found", "No such display"); } }],
-  [/^\/api\/d\/([^/]+)\/frames$/, { GET: async (c) => { const p = await displayPayload(c.env, c.p[0], c.now); return p ? frames(p, c.now, c.env) : fail(404, "not_found", "No such display"); } }],
+  [/^\/api\/d\/([^/]+)$/, { GET: display((p) => json(p)) }],
+  [/^\/api\/d\/([^/]+)\/frames$/, { GET: display((p, c) => frames(p, c.now, c.env)) }],
   [/^\/api\/preview\/frames$/, { POST: (c) => preview(c.req, c.env, c.now) }],
-  [/^\/api\/stops\.json$/, { GET: (c) => stopsJson(c.env) }],
+  [/^\/api\/stops\.json$/, { GET: (c) => stopsJson(c.env, c.now) }],
   [/^\/api\/stops$/, { GET: async (c) => {
     const q = (c.url.searchParams.get("q") ?? "").trim().slice(0, 40);
     return json({ stops: q ? await searchStops(c.env, q) : [] }, 200, { "cache-control": "public, max-age=60" });

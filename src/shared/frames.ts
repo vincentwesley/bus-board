@@ -1,4 +1,6 @@
 import { PALETTE, renderPages } from "./render";
+import { MIN } from "./schedule";
+import { isStale } from "./timing";
 import type { DisplayPayload } from "./types";
 
 const HEAD = 70;
@@ -11,7 +13,7 @@ export function encodeFrames(payload: DisplayPayload, now: number, opts: { pollS
   const width = payload.display.width;
   const height = 32;
   const sets = [0, 1, 2].map((k) =>
-    renderPages({ ...payload, fetchedAt: payload.fetchedAt + k * 60000 }, now + k * 60000, width, height),
+    renderPages({ ...payload, fetchedAt: payload.fetchedAt + k * MIN }, now + k * MIN, width, height),
   );
   const pages = Math.max(...sets.map((s) => s.length));
   const fb = (width * height) / 2;
@@ -24,7 +26,7 @@ export function encodeFrames(payload: DisplayPayload, now: number, opts: { pollS
   dv.setUint32(16, Math.floor(now / 1000), true);
   const f = payload.display.brightness / 100 * 255 * (payload.mode === "dim" ? 0.25 : 1);
   out[20] = Math.max(0, Math.min(255, Math.round(f)));
-  out[21] = (payload.demo ? 1 : 0) | (payload.mode === "off" ? 2 : 0) | (now - payload.fetchedAt > 60000 ? 4 : 0);
+  out[21] = (payload.demo ? 1 : 0) | (payload.mode === "off" ? 2 : 0) | (isStale(payload, now) ? 4 : 0);
   PALETTE(payload.display.theme).forEach((c, i) => out.set(c, 22 + i * 3));
   sets.forEach((set, si) => {
     for (let pi = 0; pi < pages; pi++) {
