@@ -41,6 +41,7 @@
     "wrangler": "4.170.0"
   },
   "dependencies": {
-    "motion": "^14.13.0"
+    "motion": "^14.13.0",
+    "uqr": "0.1.3"
   }
 }

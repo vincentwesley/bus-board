@@ -3,7 +3,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const PATHS = ["/"]; // add each new page
+const PATHS = ["/", "/new"]; // add each new page
 
 for (const path of PATHS) {
   for (const theme of ["dark", "light"] as const) {
