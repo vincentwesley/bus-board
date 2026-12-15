@@ -18,6 +18,7 @@ export interface Env {
   DIR_PAGES_PER_RUN?: string; // directory pages per cron run, default "2" (CPU knob)
   RL_BOARDS?: RateLimit; // optional in dev/tests
   RL_PREVIEW?: RateLimit;
+  RL_STOPS?: RateLimit; // /api/stops search and code lookups (each miss can cost D1 reads or LTA calls)
 }
 
 const MAX_BODY = 16 * 1024;
@@ -160,6 +161,9 @@ async function stopByCode(env: Env, code: string, now: number): Promise<StopHit 
   const row = await env.DB.prepare("SELECT * FROM stops WHERE code = ?").bind(code).first<StopRow>();
   if (row) return hit(row);
   if (isDemo(env)) return DEMO_STOPS.find((s) => s.code === code) ?? null;
+  // Directory fully loaded at least once: a code it doesn't have isn't a stop, so don't spend LTA calls on it
+  // (otherwise walking the unused 5-digit codes would use up the DataMall quota).
+  if ((await dirState(env.DB))?.everDone) return null;
   // Directory not loaded yet: live fallback (current services from BusArrival, name from BusStops when it is on the first page).
   try {
     const a = await cached(`svc:${code}`, STOP_SERVICES_TTL_S, now, async () => (await arrivals(env, code, now)).value.map((s) => s.service));
@@ -219,10 +223,17 @@ const routes: [RegExp, Partial<Record<string, H>>][] = [
   [/^\/api\/preview\/frames$/, { POST: (c) => preview(c.req, c.env, c.now) }],
   [/^\/api\/stops\.json$/, { GET: (c) => stopsJson(c.env, c.now) }],
   [/^\/api\/stops$/, { GET: async (c) => {
+    const rl = await limited(c.env.RL_STOPS, c.req);
+    if (rl) return rl;
     const q = (c.url.searchParams.get("q") ?? "").trim().slice(0, 40);
     return json({ stops: q ? await searchStops(c.env, q) : [] }, 200, { "cache-control": "public, max-age=60" });
   } }],
-  [/^\/api\/stops\/(\d{5})$/, { GET: async (c) => { const s = await stopByCode(c.env, c.p[0], c.now); return s ? json(s, 200, { "cache-control": "public, max-age=60" }) : fail(404, "not_found", "No such stop"); } }],
+  [/^\/api\/stops\/(\d{5})$/, { GET: async (c) => {
+    const rl = await limited(c.env.RL_STOPS, c.req);
+    if (rl) return rl;
+    const s = await stopByCode(c.env, c.p[0], c.now);
+    return s ? json(s, 200, { "cache-control": "public, max-age=60" }) : fail(404, "not_found", "No such stop");
+  } }],
   [/^\/api\/stations$/, { GET: (c) => json({ stations: searchStations((c.url.searchParams.get("q") ?? "").trim().slice(0, 40)) }, 200, { "cache-control": "public, max-age=3600" }) }],
 ];
 
