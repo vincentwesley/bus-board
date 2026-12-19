@@ -1,3 +1,10 @@
+## Status
+- Status: Building
+- Updated: 2026-12-19
+- This session: README now has a demo GIF and screenshots (demo data, `docs/demo.gif`, `docs/screenshots/`); fixed outline buttons (Add a setup, Copy this setup, Near me, Light theme) that kept a green fill and whose label vanished on hover or after a tap on phones (CSS order in the build). Draft PR from `claude/bus-board-readme-demo`.
+- Next step: Vin's owner steps in `docs/NEEDS-VIN.md` (LTA key, D1, deploy), then the hardware session.
+- Waiting on Vin: merge #5, then #6, #3, #4 and the README PR; the owner steps in `docs/NEEDS-VIN.md`.
+
 > Update at the end of any session that changed state. Keep it lean.
 
 Continue work on **Bus Board** (IRL-97; public repo `vincentwesley/bus-board`, branch `main`; not deployed yet).
