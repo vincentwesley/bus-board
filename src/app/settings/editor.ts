@@ -13,9 +13,16 @@ export type EditorOpts = {
   saveLabel: string;
   showName?: boolean;
   displayId?: string;
-  onSave(cfg: BoardConfig): Promise<void>;
+  /** Resolve false when nothing was saved (for example a conflict the user still has to settle); throw on errors. */
+  onSave(cfg: BoardConfig): Promise<void | boolean>;
 };
-export type Editor = { getConfig(): BoardConfig; setConfig(c: BoardConfig): void; notice(el: HTMLElement | null): void };
+export type Editor = {
+  getConfig(): BoardConfig;
+  setConfig(c: BoardConfig): void;
+  notice(el: HTMLElement | null): void;
+  /** Forget unsaved changes, so leaving the page no longer asks (the board was deleted). */
+  markClean(): void;
+};
 
 const DAYS: [Day, string][] = [["wd", "Weekdays"], ["sat", "Saturday"], ["sun", "Sunday"]];
 const svcSort = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
@@ -43,7 +50,19 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
   const noticeEl = h("div", { class: "st-notice" });
   const errEl = h("div", { class: "st-errors", role: "alert" });
   const saveBtn = h("button", { class: "hs-btn st-save__btn", type: "button" }, opts.saveLabel);
-  const bar = h("div", { class: "st-save" }, noticeEl, errEl, saveBtn);
+  const dirtyEl = h("p", { class: "st-dirty", "aria-live": "polite" });
+  const bar = h("div", { class: "st-save" }, noticeEl, errEl, dirtyEl, saveBtn);
+
+  // Unsaved changes: compared with the last saved (or loaded) config. Leaving the page then asks first.
+  let savedJson = JSON.stringify(cfg);
+  const isDirty = () => JSON.stringify(cfg) !== savedJson;
+  const showDirty = () => { dirtyEl.textContent = isDirty() ? "You have unsaved changes." : ""; };
+  const markSaved = () => { savedJson = JSON.stringify(cfg); showDirty(); };
+  addEventListener("beforeunload", (e) => {
+    if (!isDirty()) return;
+    e.preventDefault();
+    e.returnValue = ""; // older browsers need it set to show the prompt
+  });
 
   // ---------------------------------------------------------------- setups
   function renderTabs() {
@@ -341,6 +360,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
   // ---------------------------------------------------------------- save
   function changed(re = true) {
     errEl.replaceChildren();
+    showDirty();
     if (re) renderAll(); // text inputs pass false: re-rendering would steal focus
     previewSoon();
   }
@@ -366,7 +386,8 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
     saveBtn.disabled = true;
     saveBtn.textContent = "Saving...";
     try {
-      await opts.onSave(structuredClone(cfg));
+      const sent = JSON.stringify(cfg);
+      if ((await opts.onSave(structuredClone(cfg))) !== false) { savedJson = sent; showDirty(); }
     } catch (e) {
       errEl.replaceChildren(h("p", {}, isApiError(e) ? e.message : "Couldn't save. Check your connection and try again."));
     } finally {
@@ -375,7 +396,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
     }
   });
 
-  const nameIn = h("input", { type: "text", maxLength: 24, value: cfg.name, autocomplete: "off", oninput: () => (cfg.name = nameIn.value) });
+  const nameIn = h("input", { type: "text", maxLength: 24, value: cfg.name, autocomplete: "off", oninput: () => { cfg.name = nameIn.value; showDirty(); } });
   root.replaceChildren(...[opts.showName ? h("section", { class: "hs-card st-card" }, field("Board name", nameIn)) : null, tabsEl, placesEl, addEl, previewEl, scheduleEl, quietEl, displayEl, bar].filter((x): x is HTMLElement => !!x));
   renderAdd();
   renderAll();
@@ -390,7 +411,9 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
       errEl.replaceChildren();
       renderAll();
       previewSoon();
+      markSaved(); // what the server holds now
     },
     notice(el) { noticeEl.replaceChildren(...(el ? [el] : [])); },
+    markClean: markSaved,
   };
 }

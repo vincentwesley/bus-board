@@ -1,9 +1,9 @@
 ## Status
 - Status: Building
 - Updated: 2026-12-19
-- This session: README now has a demo GIF and screenshots (demo data, `docs/demo.gif`, `docs/screenshots/`); fixed outline buttons (Add a setup, Copy this setup, Near me, Light theme) that kept a green fill and whose label vanished on hover or after a tap on phones (CSS order in the build). Draft PR from `claude/bus-board-readme-demo`.
+- This session: README demo GIF and screenshots (demo data); outline buttons fixed (they kept a green fill and lost their label on hover or a phone tap: CSS order in the build); the settings editor now says "You have unsaved changes." and asks before you leave the page with unsaved changes (a 409 conflict still counts as unsaved). PRs from `claude/bus-board-readme-demo` (#7) and `claude/bus-board-unsaved-guard` (into #7's branch).
 - Next step: Vin's owner steps in `docs/NEEDS-VIN.md` (LTA key, D1, deploy), then the hardware session.
-- Waiting on Vin: merge #5, then #6, #3, #4 and the README PR; the owner steps in `docs/NEEDS-VIN.md`.
+- Waiting on Vin: merge #5, then #6, #3, #4, then the unsaved-changes PR (into #7's branch) and #7; the owner steps in `docs/NEEDS-VIN.md`.
 
 > Update at the end of any session that changed state. Keep it lean.
 
@@ -120,7 +120,6 @@ Continue work on **Bus Board** (IRL-97; public repo `vincentwesley/bus-board`, b
    - A public-holiday calendar (holidays count as their weekday).
    - First/last-bus hints on the board.
    - A polished 128x32 layout.
-   - An unsaved-changes warning in the editor.
    - Inline errors for every settings field (most errors show in a summary above Save).
 4. **Code review leftovers:**
    - Demo mode is checked at several call sites rather than one data-source switch.
