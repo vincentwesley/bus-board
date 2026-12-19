@@ -3,8 +3,11 @@
 .skip { position: absolute; left: var(--s2); top: -4rem; z-index: var(--z-nav); padding: var(--s2) var(--s4); background: var(--accent); color: var(--accent-fg); }
 .skip:focus { top: var(--s2); }
 .hs-btn { min-height: 48px; }
-.hs-btn--alt { background: transparent; color: var(--fg); border-color: var(--border-strong); }
-.hs-btn--alt:hover { color: var(--accent); }
+/* .hs-btn.hs-btn--alt, not .hs-btn--alt: the build puts tokens.css (.hs-btn) in each page's own CSS file, which loads after
+   this shared file, so a plain .hs-btn--alt lost to it. The alt buttons then kept the green fill, and on hover (or a phone's
+   sticky hover after a tap) their text turned the same green and vanished. */
+.hs-btn.hs-btn--alt { background: transparent; color: var(--fg); border-color: var(--border-strong); }
+.hs-btn.hs-btn--alt:hover { color: var(--accent); }
 
 .site-top { max-width: var(--content-w); margin: 0 auto; padding: var(--s4); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s4); }
 .site-top__brand { font: 700 var(--step-2) var(--font-head); color: var(--fg); text-decoration: none; min-height: 48px; display: inline-flex; align-items: center; }
