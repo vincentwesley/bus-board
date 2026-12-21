@@ -6,6 +6,7 @@ import { getDisplay, getStop, previewFrames, searchStations, type Station, type 
 import { mountLedSim, mountTabletView, type TabletView } from "../sim";
 import { ask, debounce, field, h, keepFocus, sum, uid } from "./dom";
 import { helpStop } from "./links";
+import { fieldProblems } from "./problems";
 import { distText, findStops, loadStops, nearest, ready } from "./stops";
 
 export type EditorOpts = {
@@ -64,6 +65,26 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
     e.returnValue = ""; // older browsers need it set to show the prompt
   });
 
+  // Inline problems: after a failed save, each field that needs fixing says why right under it (aria-invalid,
+  // aria-describedby), and the message goes away as soon as it is fixed. Keys come from fieldProblems().
+  const inline = new Map<string, { input: HTMLElement; msg: HTMLElement }>();
+  function inlineErr(key: string, input: HTMLElement): HTMLElement {
+    const msg = h("p", { class: "st-bad", id: uid("err"), hidden: true });
+    inline.set(key, { input, msg });
+    return msg;
+  }
+  function paintInline() {
+    const probs = tried ? fieldProblems(cfg) : new Map<string, string>();
+    for (const [key, { input, msg }] of inline) {
+      const text = probs.get(key);
+      msg.textContent = text ?? "";
+      msg.hidden = !text;
+      const ids = (input.getAttribute("aria-describedby") ?? "").split(" ").filter((x) => x && x !== msg.id);
+      if (text) { input.setAttribute("aria-invalid", "true"); ids.unshift(msg.id); } else input.removeAttribute("aria-invalid");
+      if (ids.length) input.setAttribute("aria-describedby", ids.join(" ")); else input.removeAttribute("aria-describedby");
+    }
+  }
+
   // ---------------------------------------------------------------- setups
   function renderTabs() {
     const s = cur();
@@ -71,8 +92,10 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
     cfg.setups.forEach((x) =>
       tabs.append(h("button", { type: "button", "aria-pressed": String(x.id === curId), "data-fk": `tab:${x.id}`, onclick: () => { curId = x.id; renderAll(); } }, x.name || "Untitled")),
     );
-    const nameIn = h("input", { type: "text", maxLength: 24, value: s.name, autocomplete: "off", oninput: () => { s.name = nameIn.value; changed(false); } });
+    const nameIn = h("input", { type: "text", maxLength: 24, value: s.name, autocomplete: "off", "data-fk": `setupname:${s.id}`, oninput: () => { s.name = nameIn.value; changed(false); } });
     nameIn.addEventListener("change", () => keepFocus(renderTabs));
+    for (const k of [...inline.keys()]) if (k.startsWith("setup:")) inline.delete(k);
+    const nameErr = inlineErr(`setup:${s.id}`, nameIn);
     const full = cfg.setups.length >= MAX_SETUPS;
     const del = h("button", { class: "hs-btn hs-btn--alt", type: "button", disabled: cfg.setups.length < 2, onclick: () => void removeSetup() }, "Delete this setup");
     tabsEl.replaceChildren(
@@ -80,6 +103,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
       h("p", { class: "st-hint" }, "A setup is a list of stops, for example \"Morning\" for the school run and \"Evening\" for the way home. Most boards only need one."),
       tabs,
       field("Name of this setup", nameIn),
+      nameErr,
       h("div", { class: "st-row" },
         h("button", { class: "hs-btn hs-btn--alt", type: "button", disabled: full, onclick: () => addSetup(false) }, "Add a setup"),
         h("button", { class: "hs-btn hs-btn--alt", type: "button", disabled: full, onclick: () => addSetup(true) }, "Copy this setup"),
@@ -261,13 +285,15 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
     const mine = cfg.rules.filter((r) => r.setupId === s.id);
     const isDef = cfg.defaultSetupId === s.id;
     const ov = cfg.override?.setupId === s.id && cfg.override.until > Date.now() ? cfg.override : null;
+    for (const k of [...inline.keys()]) if (k.startsWith("rule:")) inline.delete(k);
     const ruleEls = mine.map((r) => {
       const days = h("div", { class: "st-days", role: "group", "aria-label": "Days" });
+      const daysErr = inlineErr(`rule:${cfg.rules.indexOf(r)}`, days);
       for (const [d, label] of DAYS) {
         const cb = h("input", { type: "checkbox", checked: r.days.includes(d), onchange: () => { r.days = DAYS.map(([x]) => x).filter((x) => (x === d ? cb.checked : r.days.includes(x))); changed(false); } });
         days.append(h("label", { class: "st-check" }, cb, h("span", {}, label)));
       }
-      return h("div", { class: "st-rule" }, days,
+      return h("div", { class: "st-rule" }, days, daysErr,
         h("div", { class: "st-times" }, h("span", {}, "From"), timeIn(r.start, "From time", (t) => (r.start = t)), h("span", {}, "to"), timeIn(r.end, "To time", (t) => (r.end = t))),
         h("button", { class: "hs-btn hs-btn--alt", type: "button", onclick: () => { cfg.rules = cfg.rules.filter((x) => x !== r); changed(); } }, "Remove"));
     });
@@ -362,10 +388,12 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
     errEl.replaceChildren();
     showDirty();
     if (re) renderAll(); // text inputs pass false: re-rendering would steal focus
+    else paintInline();
     previewSoon();
   }
   function renderAll() {
     keepFocus(() => { renderTabs(); renderPlaces(); renderSchedule(); renderQuiet(); renderDisplay(); renderResults(); });
+    paintInline();
   }
   function problems(): string[] {
     const v = validateConfig(cfg);
@@ -379,6 +407,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
       tried = true;
       errEl.replaceChildren(h("p", {}, "Please fix this before saving:"), h("ul", {}, ...errs.map((e) => h("li", {}, e))));
       renderAll();
+      if ([...fieldProblems(cfg).keys()].some((k) => k.startsWith("rule:"))) scheduleEl.open = true; // show the time that needs days
       errEl.scrollIntoView({ block: "nearest" });
       return;
     }
@@ -396,8 +425,9 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
     }
   });
 
-  const nameIn = h("input", { type: "text", maxLength: 24, value: cfg.name, autocomplete: "off", oninput: () => { cfg.name = nameIn.value; showDirty(); } });
-  root.replaceChildren(...[opts.showName ? h("section", { class: "hs-card st-card" }, field("Board name", nameIn)) : null, tabsEl, placesEl, addEl, previewEl, scheduleEl, quietEl, displayEl, bar].filter((x): x is HTMLElement => !!x));
+  const nameIn = h("input", { type: "text", maxLength: 24, value: cfg.name, autocomplete: "off", oninput: () => { cfg.name = nameIn.value; showDirty(); paintInline(); } });
+  const boardNameErr = opts.showName ? inlineErr("board", nameIn) : null;
+  root.replaceChildren(...[opts.showName ? h("section", { class: "hs-card st-card" }, field("Board name", nameIn), boardNameErr) : null, tabsEl, placesEl, addEl, previewEl, scheduleEl, quietEl, displayEl, bar].filter((x): x is HTMLElement => !!x));
   renderAdd();
   renderAll();
   void refreshPreview();
