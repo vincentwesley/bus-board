@@ -1,9 +1,9 @@
 ## Status
 - Status: Building
-- Updated: 2026-12-19
-- This session: README demo GIF and screenshots (demo data); outline buttons fixed (they kept a green fill and lost their label on hover or a phone tap: CSS order in the build); the settings editor now says "You have unsaved changes." and asks before you leave the page with unsaved changes (a 409 conflict still counts as unsaved). PRs from `claude/bus-board-readme-demo` (#7) and `claude/bus-board-unsaved-guard` (into #7's branch).
-- Next step: Vin's owner steps in `docs/NEEDS-VIN.md` (LTA key, D1, deploy), then the hardware session.
-- Waiting on Vin: merge #5, then #6, #3, #4, then the unsaved-changes PR (into #7's branch) and #7; the owner steps in `docs/NEEDS-VIN.md`.
+- Updated: 2026-12-21
+- This session: firmware for the hardware evening (`firmware/`, PlatformIO, ESP32 or S3 + HUB75 panel): fetches `/api/d/<id>/frames` over HTTPS, decodes BBF1 in plain C++ (`lib/bbf/bbf.h`), steps sets on the wall-clock minute and pages every `pageMs`, honours brightness, off, `pollS`, `sleepS` and backs off on errors, shows NO DATA once the sets run out. Host tests on the real demo frames (generated from the TypeScript codec by `tests/unit/firmware-fixtures.test.ts`), CI builds three boards. Flashing steps in `docs/HARDWARE.md` section 5. Draft PR from `claude/bus-board-firmware` into the unsaved-changes branch.
+- Next step: Vin's owner steps in `docs/NEEDS-VIN.md` (LTA key, D1, deploy), then the hardware session: flash with `demo` as the display id first.
+- Waiting on Vin: merge #5, then #6, #3, #4, then the unsaved-changes PR (#8, into #7's branch), #7 and the firmware PR; the owner steps in `docs/NEEDS-VIN.md`; buying the parts (`docs/HARDWARE.md` section 3) when he wants the LED board.
 
 > Update at the end of any session that changed state. Keep it lean.
 
@@ -102,12 +102,12 @@ Continue work on **Bus Board** (IRL-97; public repo `vincentwesley/bus-board`, b
   - Pre-public gate: passed.
 
 ## Next: hardware session
-- Firmware: `esp32-core-kit` (Wi-Fi portal, OTA) plus `mrcodetastic/ESP32-HUB75-MatrixPanel-DMA` (classic ESP32 or S3, not C3). It does the following:
+- Firmware: done in `firmware/` (2026-12-21; see docs/HARDWARE.md section 5). Built on the esp32-core-kit pattern (Wi-Fi portal) plus `mrcodetastic/ESP32-HUB75-MatrixPanel-DMA` (classic ESP32 or S3, not C3). It does the following:
   - Fetches `/api/d/<displayId>/frames` (format `BBF1` in ARCHITECTURE.md) and blits the pages.
   - Steps to frame set 1 and then 2 when there's no fresh fetch.
   - Shows NO DATA after that, with backoff.
   - Honours `pollS`, `sleepS` and brightness.
-- Needs an HTTPS CA bundle (core-kit refuses https without a CA). The display id is entered in the WiFiManager portal.
+- HTTPS: pinned Cloudflare roots in `firmware/include/roots.h` plus NTP. The display id is entered in the WiFiManager portal.
 - Test it against the demo first: `/api/d/demo/frames` works with no key and no board.
 - Parts and wiring: `docs/HARDWARE.md`. Nothing bought yet.
 

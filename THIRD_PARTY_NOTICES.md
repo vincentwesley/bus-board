@@ -39,3 +39,15 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 ## uqr 0.1.3 (QR code generation, bundled in the settings pages)
 
 Author: Anthony Fu and contributors. Source: https://github.com/unjs/uqr. MIT License (zero dependencies). The QR encoder is a port of Project Nayuki's QR Code generator library (MIT).
+
+## Firmware (`firmware/`, PlatformIO; downloaded at build time, not committed)
+
+| Item | Author | Licence | Source |
+|------|--------|---------|--------|
+| WiFiManager 2.0.17 (Wi-Fi setup portal) | tzapu and contributors | MIT | https://github.com/tzapu/WiFiManager |
+| ESP32-HUB75-MatrixPanel-DMA 3.0.12 (LED panel driver, built with `NO_GFX`) | mrcodetastic (Faptastic) and contributors | MIT | https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA |
+| Arduino-ESP32 core 2.0.17 via PlatformIO espressif32 6.9.0 | Espressif Systems | LGPL-2.1 (core), Apache-2.0 (ESP-IDF) | https://github.com/espressif/arduino-esp32 |
+| Unity (host test framework, tests only) | ThrowTheSwitch.org | MIT | https://github.com/ThrowTheSwitch/Unity |
+| Root CA certificates in `firmware/include/roots.h` (ISRG Root X1/X2, GTS Root R1/R3/R4, SSL.com RSA/ECC roots) | the issuing CAs | public certificates, as distributed in the Mozilla CA list | https://wiki.mozilla.org/CA |
+
+`firmware/lib/bbf/glyphs.h` is the Spleen 5x8 font above, regenerated from `src/shared/font.ts`.

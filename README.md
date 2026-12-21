@@ -17,6 +17,7 @@ All pictures use the built-in demo data (made-up arrival times), not real buses.
 - The site renders the board in your browser. For an LED panel, the Worker sends pre-rendered frames (`/api/d/<displayId>/frames`) that the device just displays. Settings changes arrive on the next poll.
 - One pixel renderer feeds both the simulator and the frames.
 - Design docs: `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/FREE-TIER.md`, `docs/HARDWARE.md`.
+- LED panel firmware (ESP32 + HUB75): `firmware/`, flashing steps in `docs/HARDWARE.md` section 5.
 
 ## Run
 ```
