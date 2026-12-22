@@ -1,13 +1,13 @@
 import { encodeFrames } from "../shared/frames";
 import { demoPayload } from "../shared/demo";
 import { validateConfig } from "../shared/limits";
-import { STOP_INFO_TTL_S, STOP_SERVICES_TTL_S } from "../shared/timing";
 import type { BoardConfig } from "../shared/types";
 import stationData from "./data/stations.json";
-import { DEMO_STOPS, type StopHit } from "./demo-stops";
+import type { StopHit } from "./demo-stops";
 import { dirState, loadDirectory } from "./directory";
-import { cached, num, rec, recs, str, upstreamJson } from "./lta";
-import { arrivals, buildPayload, isDemo, pollMsOf } from "./payload";
+import { rec } from "./lta";
+import { buildPayload, pollMsOf } from "./payload";
+import { sourceFor } from "./source";
 
 export interface Env {
   ASSETS: Fetcher;
@@ -152,30 +152,19 @@ async function searchStops(env: Env, q: string): Promise<StopHit[]> {
   const like = `%${esc(q.toLowerCase())}%`;
   // ponytail: contains-LIKE scans the table (~5k rows read per search); clients should debounce, use /api/stops.json for local search.
   const { results } = await env.DB.prepare("SELECT * FROM stops WHERE code = ?1 OR lower(name) LIKE ?2 ESCAPE '\\' OR lower(road) LIKE ?2 ESCAPE '\\' ORDER BY (code = ?1) DESC, name LIMIT 20").bind(q, like).all<StopRow>();
-  if (results.length || !isDemo(env)) return results.map(hit);
+  if (results.length) return results.map(hit);
   const lq = q.toLowerCase();
-  return DEMO_STOPS.filter((s) => s.code === q || s.name.toLowerCase().includes(lq) || s.road.toLowerCase().includes(lq)).slice(0, 20);
+  return sourceFor(env).fallbackStops().filter((s) => s.code === q || s.name.toLowerCase().includes(lq) || s.road.toLowerCase().includes(lq)).slice(0, 20);
 }
 
 async function stopByCode(env: Env, code: string, now: number): Promise<StopHit | null> {
   const row = await env.DB.prepare("SELECT * FROM stops WHERE code = ?").bind(code).first<StopRow>();
   if (row) return hit(row);
-  if (isDemo(env)) return DEMO_STOPS.find((s) => s.code === code) ?? null;
+  const source = sourceFor(env);
   // Directory fully loaded at least once: a code it doesn't have isn't a stop, so don't spend LTA calls on it
   // (otherwise walking the unused 5-digit codes would use up the DataMall quota).
-  if ((await dirState(env.DB))?.everDone) return null;
-  // Directory not loaded yet: live fallback (current services from BusArrival, name from BusStops when it is on the first page).
-  try {
-    const a = await cached(`svc:${code}`, STOP_SERVICES_TTL_S, now, async () => (await arrivals(env, code, now)).value.map((s) => s.service));
-    const info = await cached(`stop:${code}`, STOP_INFO_TTL_S, now, async () => {
-      const r = recs(rec(await upstreamJson(env, `/BusStops?BusStopCode=${code}`)).value).find((x) => str(x.BusStopCode) === code);
-      return r ? { name: str(r.Description), road: str(r.RoadName), lat: num(r.Latitude) ?? 0, lon: num(r.Longitude) ?? 0 } : null;
-    }).catch(() => null);
-    if (!a.value.length && !info?.value) return null;
-    return { code, name: info?.value?.name ?? `Stop ${code}`, road: info?.value?.road ?? "", lat: info?.value?.lat ?? 0, lon: info?.value?.lon ?? 0, services: a.value };
-  } catch {
-    return null;
-  }
+  if (!source.demo && (await dirState(env.DB))?.everDone) return null;
+  return source.lookupStop(code, now);
 }
 
 // ponytail: serialised stops.json kept per isolate for 1 h once the directory is fully loaded (saves ~5k-row reads + stringify per request); stale up to 1 h after a weekly reload.
@@ -188,7 +177,7 @@ async function stopsJson(env: Env, now: number) {
   const [{ results }, state] = await Promise.all([env.DB.prepare("SELECT code, name, road, lat, lon FROM stops").all<StopRow>(), dirState(env.DB)]);
   // loaded = a full directory load has completed at least once; until then the UI should say "stop list loading".
   const loaded = !!state?.everDone;
-  const list = results.length ? results : isDemo(env) ? DEMO_STOPS : [];
+  const list = results.length ? results : sourceFor(env).fallbackStops();
   const body = JSON.stringify({ v: 1, loaded, ...(results.length || !list.length ? {} : { demo: true }), stops: list.map((s) => [s.code, s.name, s.road, s.lat, s.lon]) });
   if (loaded) stopsBody = { exp: now + STOPS_BODY_MS, body };
   return done(body, loaded);

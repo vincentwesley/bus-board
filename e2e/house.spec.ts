@@ -34,3 +34,19 @@ for (const path of PATHS) {
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   });
 }
+// Secondary (outline) buttons: the build loads tokens.css after app.css, which once kept them green and made their text
+// turn the same green on hover (also a phone's sticky hover after a tap), so the label vanished.
+test("secondary buttons are outlined and stay readable on hover", async ({ page }) => {
+  await page.context().setExtraHTTPHeaders({ "cf-connecting-ip": `10.66.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}` });
+  await page.goto("/new");
+  await page.getByLabel("Board name").fill("Home");
+  await page.getByRole("button", { name: "Next: choose your stops" }).click();
+  const add = page.getByRole("button", { name: "Add a setup" });
+  const look = () => add.evaluate((b) => { const c = getComputedStyle(b); return { fg: c.color, bg: c.backgroundColor }; });
+  const rest = await look();
+  expect(rest.bg).toBe("rgba(0, 0, 0, 0)");
+  await add.hover();
+  const hover = await look();
+  expect(hover.fg).not.toBe(rest.fg); // turns the accent colour...
+  expect(hover.bg).toBe("rgba(0, 0, 0, 0)"); // ...on no fill, so it stays readable
+});

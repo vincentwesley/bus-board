@@ -58,8 +58,9 @@
 .st-warn { padding: var(--s3); border: 2px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
 .st-warn p { margin: var(--s2) 0; }
 .st-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-.hs-btn--alt.st-danger { background: transparent; color: var(--danger); }
-.st-notice:empty, .st-errors:empty { display: none; }
+.hs-btn--alt.st-danger, .hs-btn--alt.st-danger:hover { background: transparent; color: var(--danger); }
+.st-notice:empty, .st-errors:empty, .st-dirty:empty { display: none; }
+.st-dirty { margin: 0; font-size: var(--step--1); color: var(--fg-muted); }
 .st-errors { padding: var(--s3); border: 2px solid var(--danger); background: var(--bg-elev); color: var(--fg); }
 .st-errors p, .st-errors ul { margin: 0; }
 .st-errors ul { padding-left: 1.2rem; }

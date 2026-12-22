@@ -2,13 +2,22 @@
 
 Live Singapore bus arrivals for a home display. Pick up to 4 stops or MRT stations and 10 services, then show them on an LED panel, an old tablet or a TV, readable from across the room. Free and open source, by Vin's Atelier.
 
-Screenshots: coming soon.
+![Bus Board demo: the landing page's live LED simulator, making a board on a phone, then the LED panel and tablet views](docs/demo.gif)
+
+All pictures use the built-in demo data (made-up arrival times), not real buses.
+
+| Make a board on your phone | Board ready: display and settings links | Tablet or TV view | LED panel view (64x32) |
+|---|---|---|---|
+| ![Choosing stops and services](docs/screenshots/new-stops-390.png) | ![The board's display link and settings link](docs/screenshots/ready-390.png) | ![Large arrival times for two stops](docs/screenshots/display-tv-1280.png) | ![The same board as LED dots](docs/screenshots/display-led-1280.png) |
+
+![Landing page with the live demo simulator](docs/screenshots/landing-1280.png)
 
 ## How it works
 - A Cloudflare Worker holds the LTA DataMall key and fetches arrivals. The key never reaches the browser or a device.
 - The site renders the board in your browser. For an LED panel, the Worker sends pre-rendered frames (`/api/d/<displayId>/frames`) that the device just displays. Settings changes arrive on the next poll.
 - One pixel renderer feeds both the simulator and the frames.
 - Design docs: `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/FREE-TIER.md`, `docs/HARDWARE.md`.
+- LED panel firmware (ESP32 + HUB75): `firmware/`, flashing steps in `docs/HARDWARE.md` section 5.
 
 ## Run
 ```

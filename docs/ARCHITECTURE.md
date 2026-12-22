@@ -103,3 +103,4 @@ The simulator decodes exactly these bytes (`decodeFrames(buf)` in frames.ts) and
 - **Timing constants:** all live in `src/shared/timing.ts`. Pages poll with `startPoller` (`src/app/common.ts`), which backs off on errors and pauses while the tab is hidden.
 - **Rendering:** the header label fits about 5 characters on a 64-wide board. The "after" column shows only the second bus. Page dots sit on the last row. Frame sets 1 and 2 shift `fetchedAt` together with `now`, so the stale pixel only reflects the real fetch age.
 - **Demo:** `/api/d/demo` is built straight from `demoPayload`, not through the board pipeline. Demo arrivals exist only for stops 83139 and 01012.
+- **Demo mode:** one switch, `src/worker/source.ts` (`sourceFor(env)`): the demo and LTA sources answer the same calls (arrivals, MRT status, stop fallback and lookup), so no other file checks `DEMO` (2026-12-21).

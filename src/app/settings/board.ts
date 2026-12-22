@@ -72,6 +72,7 @@ function start(config: BoardConfig, version0: number, displayId: string) {
         h("div", { class: "st-row" },
           h("button", { class: "hs-btn", type: "button", onclick: () => { version = latest.configVersion; ed.notice(null); toast("Their changes are replaced. Press Save to confirm."); } }, "Keep my changes"),
           h("button", { class: "hs-btn hs-btn--alt", type: "button", onclick: () => { version = latest.configVersion; name = latest.config.name; ed.setConfig(latest.config); ed.notice(null); } }, "Load their changes"))));
+      return false; // not saved yet: the editor keeps showing unsaved changes
     }
   }
   const danger = h("details", { class: "hs-card st-card st-disc" }, sum("Change key or delete", "Old links stop working"),
@@ -98,6 +99,7 @@ function start(config: BoardConfig, version0: number, displayId: string) {
     try {
       await deleteBoard(boardId, key);
       removeBoard(boardId);
+      ed.markClean();
       app.replaceChildren(h("section", { class: "hs-card st-card" }, h("h2", {}, "Board deleted"), h("p", {}, "Its links no longer work."), h("a", { class: "hs-btn", href: "/new" }, "Make a new board")));
     } catch (e) {
       toast(isApiError(e) ? e.message : "Couldn't delete. Try again.");
