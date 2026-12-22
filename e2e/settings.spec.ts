@@ -62,3 +62,39 @@ test("leaving with unsaved changes asks first; after Save it doesn't", async ({ 
   await expect.poll(() => page.isClosed()).toBe(true);
   expect(asked).toEqual(["beforeunload"]); // no second prompt
 });
+
+test("fields that need fixing say so under them after Save, and the message goes once fixed", async ({ page }) => {
+  const { settings } = await createBoardWith(page);
+  await page.goto(settings);
+  const boardName = page.getByLabel("Board name");
+  const setupName = page.getByLabel("Name of this setup");
+  await boardName.fill("");
+  await setupName.fill("");
+  await page.getByText("When should this setup show?").click();
+  await page.getByRole("button", { name: "Add a time" }).click();
+  await page.getByRole("group", { name: "Days" }).getByLabel("Weekdays").uncheck();
+  let saved = false;
+  await page.route("**/api/boards/*", (r) => { if (r.request().method() === "PUT") saved = true; return r.continue(); });
+  await page.getByRole("button", { name: "Save changes" }).click();
+
+  await expect(page.getByRole("alert").getByText("Please fix this before saving")).toBeVisible();
+  await expect(page.getByText("Give the board a name, like Home.")).toBeVisible();
+  await expect(boardName).toHaveAttribute("aria-invalid", "true");
+  await expect(boardName).toHaveAccessibleDescription(/Give the board a name/);
+  await expect(page.getByText("Give this setup a name, like Morning.")).toBeVisible();
+  await expect(setupName).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Pick at least one day for this time.")).toBeVisible();
+  expect(saved).toBe(false);
+
+  await setupName.fill("Morning");  // typing fixes it at once, without moving focus
+  await expect(page.getByText("Give this setup a name, like Morning.")).toBeHidden();
+  await expect(setupName).not.toHaveAttribute("aria-invalid", "true");
+  await expect(setupName).toBeFocused();
+  await boardName.fill("Home");
+  await expect(page.getByText("Give the board a name, like Home.")).toBeHidden();
+  await page.getByRole("group", { name: "Days" }).getByLabel("Saturday").check();
+  await expect(page.getByText("Pick at least one day for this time.")).toBeHidden();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("alert").getByText("Please fix this before saving")).toBeHidden();
+  await expect.poll(() => saved).toBe(true);
+});
