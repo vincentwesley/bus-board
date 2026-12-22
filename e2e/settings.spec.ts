@@ -1,6 +1,6 @@
 // A4: limit UI. 4 stops, 10 services, 5 setups; friendly messages instead of errors.
 import { expect, test } from "@playwright/test";
-import { startNew } from "./helpers";
+import { createBoardWith, startNew } from "./helpers";
 
 test.use({ viewport: { width: 375, height: 812 } });
 
@@ -39,4 +39,62 @@ test("saving without stops shows friendly errors, nothing is sent", async ({ pag
   await page.getByRole("button", { name: "Create board" }).click();
   await expect(page.getByRole("alert").getByText("has no stops yet")).toBeVisible();
   expect(posted).toBe(false);
+});
+
+test("leaving with unsaved changes asks first; after Save it doesn't", async ({ page }) => {
+  const { settings } = await createBoardWith(page);
+  await page.goto(settings);
+  const name = page.getByLabel("Board name");
+  await expect(name).toBeVisible();
+  await expect(page.getByText("You have unsaved changes.")).toHaveCount(0);
+  await name.fill("Home 2");
+  await expect(page.getByText("You have unsaved changes.")).toBeVisible();
+
+  const asked: string[] = [];
+  page.on("dialog", (d) => { asked.push(d.type()); void d.dismiss(); });
+  await page.close({ runBeforeUnload: true }).catch(() => {});
+  await expect.poll(() => asked).toEqual(["beforeunload"]); // dismissed: the page stays open
+  expect(page.isClosed()).toBe(false);
+
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("You have unsaved changes.")).toHaveCount(0);
+  await page.close({ runBeforeUnload: true });
+  await expect.poll(() => page.isClosed()).toBe(true);
+  expect(asked).toEqual(["beforeunload"]); // no second prompt
+});
+
+test("fields that need fixing say so under them after Save, and the message goes once fixed", async ({ page }) => {
+  const { settings } = await createBoardWith(page);
+  await page.goto(settings);
+  const boardName = page.getByLabel("Board name");
+  const setupName = page.getByLabel("Name of this setup");
+  await boardName.fill("");
+  await setupName.fill("");
+  await page.getByText("When should this setup show?").click();
+  await page.getByRole("button", { name: "Add a time" }).click();
+  await page.getByRole("group", { name: "Days" }).getByLabel("Weekdays").uncheck();
+  let saved = false;
+  await page.route("**/api/boards/*", (r) => { if (r.request().method() === "PUT") saved = true; return r.continue(); });
+  await page.getByRole("button", { name: "Save changes" }).click();
+
+  await expect(page.getByRole("alert").getByText("Please fix this before saving")).toBeVisible();
+  await expect(page.getByText("Give the board a name, like Home.")).toBeVisible();
+  await expect(boardName).toHaveAttribute("aria-invalid", "true");
+  await expect(boardName).toHaveAccessibleDescription(/Give the board a name/);
+  await expect(page.getByText("Give this setup a name, like Morning.")).toBeVisible();
+  await expect(setupName).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Pick at least one day for this time.")).toBeVisible();
+  expect(saved).toBe(false);
+
+  await setupName.fill("Morning");  // typing fixes it at once, without moving focus
+  await expect(page.getByText("Give this setup a name, like Morning.")).toBeHidden();
+  await expect(setupName).not.toHaveAttribute("aria-invalid", "true");
+  await expect(setupName).toBeFocused();
+  await boardName.fill("Home");
+  await expect(page.getByText("Give the board a name, like Home.")).toBeHidden();
+  await page.getByRole("group", { name: "Days" }).getByLabel("Saturday").check();
+  await expect(page.getByText("Pick at least one day for this time.")).toBeHidden();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("alert").getByText("Please fix this before saving")).toBeHidden();
+  await expect.poll(() => saved).toBe(true);
 });
