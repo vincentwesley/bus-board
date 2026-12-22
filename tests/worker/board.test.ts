@@ -177,4 +177,21 @@ describe("secrets and demo", () => {
     const r = await call(makeEnv(), "/api/stops/83139");
     expect(((await r.json()) as { services: string[] }).services).toContain("15");
   });
+
+  it("stops: once the directory has loaded, an unknown code is a 404 with no LTA calls", async () => {
+    const seen = mockLta(() => ({ value: [] }));
+    const env = makeEnv();
+    await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('dir', ?)")
+      .bind(JSON.stringify({ phase: "done", page: 0, startedAt: 0, doneAt: 0, everDone: true }))
+      .run();
+    expect((await call(env, "/api/stops/99999")).status).toBe(404);
+    expect(seen.length).toBe(0);
+  });
+
+  it("stops: search and code lookups are rate limited", async () => {
+    mockLta(() => ({ value: [] }));
+    const env = makeEnv({ RL_STOPS: { limit: async () => ({ success: false }) } } as never);
+    expect((await call(env, "/api/stops?q=bedok")).status).toBe(429);
+    expect((await call(env, "/api/stops/83139")).status).toBe(429);
+  });
 });
