@@ -1,9 +1,9 @@
 ## Status
 - Status: Building
-- Updated: 2026-12-21
-- This session: firmware for the hardware evening (`firmware/`, PlatformIO, ESP32 or S3 + HUB75 panel): fetches `/api/d/<id>/frames` over HTTPS, decodes BBF1 in plain C++ (`lib/bbf/bbf.h`), steps sets on the wall-clock minute and pages every `pageMs`, honours brightness, off, `pollS`, `sleepS` and backs off on errors, shows NO DATA once the sets run out. Host tests on the real demo frames (generated from the TypeScript codec by `tests/unit/firmware-fixtures.test.ts`), CI builds three boards. Flashing steps in `docs/HARDWARE.md` section 5. Draft PR #9 from `claude/bus-board-firmware` into the unsaved-changes branch. Then (draft into #9's branch, `claude/bus-board-review-leftovers`): one demo-or-LTA switch in `src/worker/source.ts` (`sourceFor(env)`) instead of demo checks at six call sites, and settings fields that need fixing say why right under them after Save (`src/app/settings/problems.ts`, aria-invalid + aria-describedby).
+- Updated: 2026-12-23
+- This session: bug hunt (full e2e 80/80 here, 3,000 random configs through validate, payload and BBF1 frames: clean). One fix on `fix/settings-stale-save-error`: a failed save's red message stayed on screen after the next save worked; it now clears when a save starts (`src/app/settings/editor.ts`, new e2e test in `e2e/settings.spec.ts`). PRs #3 to #11 are merged.
 - Next step: Vin's owner steps in `docs/NEEDS-VIN.md` (LTA key, D1, deploy), then the hardware session: flash with `demo` as the display id first.
-- Waiting on Vin: merge #5, then #6, #3, #4, then the unsaved-changes PR (#8, into #7's branch), #7, the firmware PR (#9) and the review-leftovers PR (into #9's branch); the owner steps in `docs/NEEDS-VIN.md`; buying the parts (`docs/HARDWARE.md` section 3) when he wants the LED board.
+- Waiting on Vin: the owner steps in `docs/NEEDS-VIN.md` (LTA key, D1, deploy); buying the parts (`docs/HARDWARE.md` section 3) when he wants the LED board.
 
 > Update at the end of any session that changed state. Keep it lean.
 

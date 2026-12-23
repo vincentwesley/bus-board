@@ -412,6 +412,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOpts): Editor {
       return;
     }
     tried = false;
+    errEl.replaceChildren(); // an earlier failed save's message is out of date now
     saveBtn.disabled = true;
     saveBtn.textContent = "Saving...";
     try {
