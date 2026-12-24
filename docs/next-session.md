@@ -1,9 +1,9 @@
 ## Status
 - Status: Building
-- Updated: 2026-12-21
-- This session: firmware for the hardware evening (`firmware/`, PlatformIO, ESP32 or S3 + HUB75 panel): fetches `/api/d/<id>/frames` over HTTPS, decodes BBF1 in plain C++ (`lib/bbf/bbf.h`), steps sets on the wall-clock minute and pages every `pageMs`, honours brightness, off, `pollS`, `sleepS` and backs off on errors, shows NO DATA once the sets run out. Host tests on the real demo frames (generated from the TypeScript codec by `tests/unit/firmware-fixtures.test.ts`), CI builds three boards. Flashing steps in `docs/HARDWARE.md` section 5. Draft PR #9 from `claude/bus-board-firmware` into the unsaved-changes branch. Then (draft into #9's branch, `claude/bus-board-review-leftovers`): one demo-or-LTA switch in `src/worker/source.ts` (`sourceFor(env)`) instead of demo checks at six call sites, and settings fields that need fixing say why right under them after Save (`src/app/settings/problems.ts`, aria-invalid + aria-describedby).
-- Next step: Vin's owner steps in `docs/NEEDS-VIN.md` (LTA key, D1, deploy), then the hardware session: flash with `demo` as the display id first.
-- Waiting on Vin: merge #5, then #6, #3, #4, then the unsaved-changes PR (#8, into #7's branch), #7, the firmware PR (#9) and the review-leftovers PR (into #9's branch); the owner steps in `docs/NEEDS-VIN.md`; buying the parts (`docs/HARDWARE.md` section 3) when he wants the LED board.
+- Updated: 2026-12-25
+- This session: bug hunt (full e2e 80/80 here, 3,000 random configs through validate, payload and BBF1 frames: clean). One fix on `fix/settings-stale-save-error`: a failed save's red message stayed on screen after the next save worked; it now clears when a save starts (`src/app/settings/editor.ts`, new e2e test in `e2e/settings.spec.ts`). PRs #3 to #11 are merged. Same draft (#13), 25 Dec: `docs/HARDWARE-EVENING.md`, a tick-list for the evening the LED board is built (parts, flashing, a wiring table for both boards checked against the pinned library's pin files, what each screen shows, faults), pictures drawn by the firmware's own code (`docs/screenshots/hardware/`), and a warning in `HARDWARE.md` about panel driver chips the library can't drive. Also (25 Dec): the README opens with where to run it, the stage and a picture. Also (25 Dec): Dependabot follows house's preset (monthly, one group, a week's wait after a release).
+- Next step: Vin's owner steps in `docs/NEEDS-VIN.md` (LTA key, D1, deploy), then the hardware session: follow `docs/HARDWARE-EVENING.md` from the top.
+- Waiting on Vin: the owner steps in `docs/NEEDS-VIN.md` (LTA key, D1, deploy); buying the parts (`docs/HARDWARE.md` section 3; ask the seller for the driver chip first) when he wants the LED board.
 
 > Update at the end of any session that changed state. Keep it lean.
 
@@ -22,6 +22,7 @@ Continue work on **Bus Board** (IRL-97; public repo `vincentwesley/bus-board`, b
 | `RESEARCH.md` | LTA API facts and terms, prior art, readability maths, font choice, with links. |
 | `FREE-TIER.md` | Cloudflare and LTA limits, the request budget per board, the knobs. |
 | `HARDWARE.md` | What the device must do, wiring, SGD shopping list (LED and tablet routes). |
+| `HARDWARE-EVENING.md` | Tick-list for building the LED board, with wiring and what each screen shows. |
 | `NEEDS-VIN.md` | Owner-only steps (key, D1, deploy, domain, IPOS). |
 | `ACCEPTANCE.md` | Milestone 1 checks A1 to A15 and the test that proves each. |
 | `PLAN.md` | Milestones and status. |
