@@ -2,6 +2,8 @@
 
 Live Singapore bus arrivals for a home display. Pick up to 4 stops or MRT stations and 10 services, then show them on an LED panel, an old tablet or a TV, readable from across the room. Free and open source, by Vin's Atelier.
 
+**Live:** not yet; run it with `npm ci --ignore-scripts && npm run build && npx wrangler dev` (demo data, no key needed) · **Stage:** building; the site is ready, the LED board comes next
+
 ![Bus Board demo: the landing page's live LED simulator, making a board on a phone, then the LED panel and tablet views](docs/demo.gif)
 
 All pictures use the built-in demo data (made-up arrival times), not real buses.
