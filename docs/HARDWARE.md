@@ -35,7 +35,7 @@ Nothing here is bought yet. Prices marked (est.) are estimates: verify before bu
 **Tablet route (no hardware):** open `/d?id=<displayId>` on an old tablet or TV browser. Use Android screen pinning or a kiosk app to lock it. The page uses Wake Lock to keep the screen awake. Keep it on a charger.
 
 ## 2. Wiring and power
-- HUB75 to ESP32: use the default pin map of ESP32-HUB75-MatrixPanel-DMA. Verify against the library README before wiring.
+- HUB75 to ESP32: the firmware uses the default pin map of ESP32-HUB75-MatrixPanel-DMA 3.0.12. The table for both boards is in `HARDWARE-EVENING.md` section 2, copied from that version's `esp32-default-pins.hpp` and `esp32s3-default-pins.hpp`.
 - Power the panel from a separate 5 V 4 A supply into the panel's VH4 power connector.
 - Join grounds: supply GND, panel GND and ESP32 GND together.
 - Never power the panel from the ESP32 5V pin. Power the ESP32 over its USB port or from the same 5 V supply's regulated output.
@@ -46,14 +46,16 @@ Order of search: Shopee SG first, then Lazada SG, then Sim Lim Tower (Continenta
 
 | Part | Price (SGD) | Source or note |
 |---|---|---|
-| P5 64x32 HUB75 panel | S$30-45 landed (est., from Waveshare US$21.99: https://www.waveshare.com/product/rgb-matrix-p5-64x32.htm). Shopee generic S$20-35 (est., verify) | 320 x 160 mm |
+| P5 64x32 HUB75 panel (ask the seller for the driver chip first, see below) | S$30-45 landed (est., from Waveshare US$21.99: https://www.waveshare.com/product/rgb-matrix-p5-64x32.htm). Shopee generic S$20-35 (est., verify) | 320 x 160 mm |
 | ESP32-WROOM-32 devkit | S$8-15 on Shopee (est.). Desertcart 3-pack S$30: https://www.desertcart.sg/products/191310791-esp-wroom-32-esp32s-esp32-development-board-2-4ghz-dual.md | Classic ESP32 |
 | ESP32-S3 DevKitC-1 (alternative) | S$22.78, DigiKey SG: https://digikey.sg/en/products/detail/espressif-systems/ESP32-S3-DEVKITC-1-N8R2/15199627 | Dearer, no need |
 | 5 V 4 A adapter | S$10-20 on Shopee (est.). RS SG S$36-44: https://sg.rs-online.com/web/p/ac-dc-adapters/1440968 | Check it is a regulated 5 V supply |
 | VH4 to barrel or screw-terminal cable | S$3-8 (est.) | |
-| Jumper wires | S$2-4 (est.) | |
+| 14 female-to-female jumper wires, 10-20 cm | S$2-4 (est.) | They push straight onto the panel's IN pins |
 | Frame: IKEA RIBBA or photo frame, 3D print, or 2 L-brackets | S$5-10 (est.) | |
 | Smoked acrylic diffuser (optional) | S$5-10 (est.) | Improves contrast |
+
+**Check the panel's driver chip before buying.** The panel library drives plain shift-register panels only. Its README (3.0.12) lists ICND2012, RUC7258, FM6124, FM6126A / ICN2038S (needs a setting) and SM5266P as working, and says panels with S-PWM chips (MBI5051 to MBI5053, MBI6024, RUL6024, HX6158SP, ICND2055CP), FM6353 / ICN2053, SM1620B and RUL5358 don't. Ask the seller which chip it is.
 
 **Target build: about S$50-60** with generic Shopee parts (estimate). Do not buy anything yet.
 
@@ -73,6 +75,8 @@ A PlatformIO project for a classic ESP32 (`esp32dev`), an ESP32-S3 DevKitC-1 (`e
 - CI (`.github/workflows/firmware.yml`) runs the host tests and builds all three boards on every change under `firmware/`.
 - Not included: OTA updates (flash over USB; the kit's OTA can be added later if the board ends up somewhere hard to reach).
 
+The whole evening as a checklist, with wiring, pictures of each screen and what to do when something looks wrong: `HARDWARE-EVENING.md`.
+
 ### Flashing it (Vin, on the hardware evening, Windows)
 1. Install VS Code, then the **PlatformIO IDE** extension (Extensions panel, search "PlatformIO IDE", Install). Wait until the PlatformIO icon (an ant head) appears on the left and it says it has finished installing.
 2. In VS Code: **File > Open Folder** and pick `C:\Coding Projects\bus-board\firmware` (the `firmware` folder itself, not the repo root).
@@ -82,4 +86,4 @@ A PlatformIO project for a classic ESP32 (`esp32dev`), an ESP32-S3 DevKitC-1 (`e
 6. Tap **Configure WiFi**, pick your home Wi-Fi, type its password. In **Display id**, leave `demo` for the first test, or paste the display id from your board's settings page. Leave **Server** as it is. Tap **Save**.
 7. The board joins your Wi-Fi, shows CONNECTING, then the demo board within a few seconds. It refreshes every minute.
 8. To change the Wi-Fi or the display id later: hold the board's **BOOT** button for 3 seconds. It forgets both and opens BusBoard-Setup again.
-9. Serial log (optional): PlatformIO **Monitor** at 115200 baud shows each fetch's result.
+9. Serial log (optional): PlatformIO **Monitor** at 115200 baud prints a line for every fetch that fails, and nothing when all is well.
