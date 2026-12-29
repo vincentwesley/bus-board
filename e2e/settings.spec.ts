@@ -98,3 +98,18 @@ test("fields that need fixing say so under them after Save, and the message goes
   await expect(page.getByRole("alert").getByText("Please fix this before saving")).toBeHidden();
   await expect.poll(() => saved).toBe(true);
 });
+
+test("a failed save's message goes away once a later save works", async ({ page }) => {
+  const { settings } = await createBoardWith(page);
+  await page.goto(settings);
+  await page.getByLabel("Board name").fill("Home 2");
+  let fail = true;
+  await page.route("**/api/boards/*", (r) => (r.request().method() === "PUT" && fail ? r.abort() : r.continue()));
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("alert").getByText("Can't reach Bus Board")).toBeVisible();
+  fail = false;
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Saved. Your board updates within a minute.")).toBeVisible();
+  await expect(page.getByText("You have unsaved changes.")).toHaveCount(0);
+  await expect(page.getByRole("alert").getByText("Can't reach Bus Board")).toHaveCount(0);
+});

@@ -119,3 +119,8 @@ body.kiosk { margin: 0; background: #000; color: #f2f2f2; font-family: var(--fon
 body.idle { cursor: none; }
 body.idle .kiosk__fs { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) { .kiosk__fs { transition: opacity 0.4s; } }
+
+/* Windows contrast themes replace every background and drop shadows: what is chosen or drawn as a small shape is redrawn with the theme's own colours. */
+@media (forced-colors: active) {
+  .seg button[aria-pressed="true"] { forced-color-adjust: none; color: HighlightText; background: Highlight; }
+}
