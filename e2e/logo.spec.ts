@@ -230,3 +230,17 @@ test("in a contrast theme every chosen button, tab and the logo size look differ
   });
   expect(same).toEqual({ out: [], logo: 1 });
 });
+
+test.describe("200% text on a phone", () => {
+  // Android's largest text setting: 32px instead of 16, set here on the page itself (no extra browser flags needed).
+  // The three size choices used to run off a 360px screen (found 29 Dec 2026).
+  test.use({ viewport: { width: 360, height: 780 }, bypassCSP: true }); // the test adds one style rule
+  test("the logo size choices stay on screen", async ({ page }) => {
+    await page.goto("/");
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    const pick = page.locator(`${SIGN} .logo-pick`);
+    await pick.scrollIntoViewIfNeeded();
+    const right = await pick.evaluate((el) => Math.max(...[el, ...el.querySelectorAll("label")].map((x) => x.getBoundingClientRect().right)));
+    expect(right).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth) + 1);
+  });
+});

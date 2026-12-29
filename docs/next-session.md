@@ -1,6 +1,7 @@
 ## Status
 - Status: Building
-- Updated: 2026-12-27
+- Updated: 2026-12-29
+- 29 Dec (builder, Inbox 552): at 200% phone text the credits' logo-size picker ran off a 360px screen; fixed in src/brand/logo.css (same as house's kit), test in e2e/logo.spec.ts. Reading-help spacing and a Tab / Shift+Tab walk over every page: fine. 65 unit, 86 e2e.
 - 27 Dec (builder, Inbox 399): with a Windows contrast theme on, the chosen panel, setting and logo size looked like the rest; redrawn with the theme's own colours at the end of src/app/app.css and src/brand/logo.css (test in e2e/logo.spec.ts). Anything new that is only a background or a shadow needs a line there.
 - This session: bug hunt (full e2e 80/80 here, 3,000 random configs through validate, payload and BBF1 frames: clean). One fix on `fix/settings-stale-save-error`: a failed save's red message stayed on screen after the next save worked; it now clears when a save starts (`src/app/settings/editor.ts`, new e2e test in `e2e/settings.spec.ts`). PRs #3 to #11 are merged. Same draft (#13), 25 Dec: `docs/HARDWARE-EVENING.md`, a tick-list for the evening the LED board is built (parts, flashing, a wiring table for both boards checked against the pinned library's pin files, what each screen shows, faults), pictures drawn by the firmware's own code (`docs/screenshots/hardware/`), and a warning in `HARDWARE.md` about panel driver chips the library can't drive. Also (25 Dec): the README opens with where to run it, the stage and a picture. Also (25 Dec): Dependabot follows house's preset (monthly, one group, a week's wait after a release).
 - Next step: Vin's owner steps in `docs/NEEDS-VIN.md` (LTA key, D1, deploy), then the hardware session: follow `docs/HARDWARE-EVENING.md` from the top.

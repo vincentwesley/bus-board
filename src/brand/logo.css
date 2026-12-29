@@ -159,10 +159,16 @@ html[data-logo="long"] .studio-signoff .brand-logo {
 }
 .studio-signoff .logo-pick {
   display: inline-flex;
+  flex-wrap: wrap; /* very large text: the three sizes wrap instead of running off a phone's screen */
+  max-width: 100%;
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
+}
+/* Very large text (a phone's text setting from about 120% on a 360px screen): a wrapped pill reads as a rounded box. */
+@media (max-width: 18.99rem) {
+  .studio-signoff .logo-pick { border-radius: 1.5rem; }
 }
 .studio-signoff .logo-pick label {
   position: relative;
